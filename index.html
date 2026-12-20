@@ -1416,6 +1416,121 @@ select.field {
 .msg-user .bubble { border-radius: 20px 20px 20px 7px; }
 :where(button, a, .btn):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* ---------- المرفقات ---------- */
+
+.attach-menu { display: flex; flex-direction: column; gap: 8px; }
+
+.attach-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-align: right;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.attach-choice:active { background: var(--surface-2); }
+.attach-choice .ac-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); color: var(--text); flex: 0 0 auto; }
+.attach-choice .ac-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.attach-choice .ac-tx strong { font-size: 14.5px; font-weight: 600; }
+.attach-choice .ac-tx small { font-size: 11.5px; color: var(--muted-2); }
+
+.attach-btn {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.1s ease;
+}
+
+.attach-btn:hover { background: var(--surface-2); color: var(--text); }
+.attach-btn:active { transform: scale(0.94); }
+
+.attach-bar {
+  max-width: 640px;
+  margin: 0 auto 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 4px 4px 6px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.chip img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; display: block; }
+.chip .chip-ic { font-size: 15px; }
+.chip .chip-name { max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .chip-meta { color: var(--muted-2); font-size: 11px; }
+
+.chip .chip-x {
+  border: 0;
+  background: transparent;
+  color: var(--muted-2);
+  font-size: 16px;
+  line-height: 1;
+  padding: 3px 5px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.chip .chip-x:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+
+.msg-attach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 6px;
+  max-width: 84%;
+}
+
+.msg-attach img {
+  width: 132px;
+  height: 132px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  display: block;
+  background: var(--surface-2);
+}
+
+.att-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text);
+  max-width: 100%;
+}
+
+.att-file .att-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -1486,7 +1601,14 @@ select.field {
     <button type="button" id="keyBannerBtn" class="btn small">الإعدادات</button>
   </div>
 
+  <div id="attachBar" class="attach-bar hidden" aria-live="polite"></div>
+
   <form id="composerForm" class="composer-inner" autocomplete="off">
+    <button id="attachBtn" type="button" class="attach-btn" aria-label="ارفع صورة أو ملف" title="ارفع صورة أو ملف">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.4 11.05 12.3 20.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.9 1.9 0 0 1-2.6-2.6l8.5-8.5"></path>
+      </svg>
+    </button>
     <textarea id="composerInput" rows="1" placeholder="اكتب رسالتك…" enterkeyhint="send" aria-label="رسالتك"></textarea>
     <button id="sendBtn" type="submit" class="send-btn" aria-label="ابعت">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1496,6 +1618,10 @@ select.field {
     <button id="stopBtn" type="button" class="send-btn stop hidden" aria-label="وقّف">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>
     </button>
+  <input id="cameraInput" type="file" class="hidden" accept="image/*" capture="environment">
+  <input id="photoInput" type="file" class="hidden" multiple accept="image/*">
+  <input id="attachInput" type="file" class="hidden" multiple
+         accept="application/pdf,.pdf,.txt,.md,.markdown,.csv,.json,.html,.htm,.js,.css,.xml,.log,.yml,.yaml,.py,.ts,.sql,.ini,.sh">
   </form>
 </div>
 
@@ -1681,6 +1807,45 @@ select.field {
 
     <div class="actions">
       <button id="aboutStart" class="btn primary" type="button">تمام، يلا بينا</button>
+    </div>
+  </div>
+</div>
+
+<div id="attachSheet" class="sheet-backdrop hidden">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="ارفع إيه؟">
+    <div class="sheet-head">
+      <h2>ارفع إيه؟</h2>
+      <button id="attachSheetClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
+    </div>
+    <div class="attach-menu">
+      <button type="button" class="attach-choice" id="pickCamera">
+        <span class="ac-ic">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.1-2h7.4l1.1 2h1.7A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"></path>
+            <circle cx="12" cy="13" r="3.4"></circle>
+          </svg>
+        </span>
+        <span class="ac-tx"><strong>صوّر دلوقتي</strong><small>افتح الكاميرا وصوّر حاجة</small></span>
+      </button>
+      <button type="button" class="attach-choice" id="pickPhoto">
+        <span class="ac-ic">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+            <circle cx="8.5" cy="9.5" r="1.6"></circle>
+            <path d="m4 17 4.5-4.5 3 3L15 12l5 5"></path>
+          </svg>
+        </span>
+        <span class="ac-tx"><strong>صورة من الجهاز</strong><small>اختار من الصور</small></span>
+      </button>
+      <button type="button" class="attach-choice" id="pickFile">
+        <span class="ac-ic">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 3v5h5"></path>
+          </svg>
+        </span>
+        <span class="ac-tx"><strong>ملف</strong><small>PDF أو ملف نصي زي txt و csv</small></span>
+      </button>
     </div>
   </div>
 </div>
@@ -2380,7 +2545,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           message: opts.message || '',
           extra: opts.extra || '',
           system_prompt: opts.systemPrompt || '',
-          model: opts.model || ''
+          model: opts.model || '',
+          attachments: opts.attachments || []
         }),
         signal: opts.signal
       });
@@ -2508,6 +2674,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         return { text: 'مش قادر أوصل للسيرفر. اتأكد إن اللينك صح وإن النت شغال.', link: '', linkText: '' };
       case 'bad-response':
         return { text: 'السيرفر رد بشكل مش متوقع.', link: '', linkText: '' };
+      case 'worker-old':
+        return {
+          text: 'السيرفر اللي عندك لسه النسخة القديمة، ومش بيعرف يستقبل صور. الصق نسخة الـWorker الجديدة (mabni-worker-1.2.js) في Cloudflare الأول، وبعدها جرّب تاني.',
+          link: '', linkText: ''
+        };
+      case 'too-big':
+        return { text: 'المرفقات كبيرة على السيرفر. صغّر الصورة أو ابعت ملف أصغر وجرّب تاني.', link: '', linkText: '' };
       case 'server-error':
         return { text: 'السيرفر رجّع خطأ: ' + ((err && err.detail) || ''), link: '', linkText: '' };
       case 'aborted':
@@ -3131,7 +3304,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return parts.join('\n\n');
   };
 
-  function buildContents(history) {
+  function buildContents(history, opts) {
     const trimmed = history.slice(-C.MAX_CONTEXT_MESSAGES);
     const out = [];
 
@@ -3140,6 +3313,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
       if (m.role === 'user') {
         let text = String(m.text || '').trim();
+        if (m.files) text = (text ? text + '\n\n' : '') + String(m.files);
         const mode = C.MODES.filter(function (x) { return x.id === m.mode; })[0];
         if (mode && mode.hint) {
           text = '[الوضع: ' + mode.label + ' — ' + mode.hint + ']\n' + text;
@@ -3169,12 +3343,22 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           '\n\n---\nده الكود الحالي لـ' + KIND_LABEL[prev.kind] + ' «' + prev.title +
           '». عدّله حسب ملاحظتي اللي فوق وارجع النسخة الكاملة:\n```' + fenceLangFor(prev) + '\n' + body + '\n```';
       }
+
+      // الصور والـPDF بتتبعت كـ inlineData مع الرسالة الأخيرة
+      const atts = (opts && opts.attachments) || [];
+      for (let i = 0; i < atts.length; i++) {
+        const a = atts[i];
+        if (!a || !a.data) continue;
+        out[out.length - 1].parts.push({
+          inlineData: { mimeType: a.mime || 'image/jpeg', data: a.data }
+        });
+      }
     }
 
     return out;
   }
 
-  function buildBody(history, model) {
+  function buildBody(history, model, opts) {
     const gen = { temperature: C.TEMPERATURE };
 
     // لو محدد رقم، بنبعته؛ غير كده بنسيب الموديل يستخدم افتراضيه
@@ -3186,7 +3370,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     return {
       systemInstruction: { parts: [{ text: window.MABNI.SYSTEM_PROMPT }] },
-      contents: buildContents(history),
+      contents: buildContents(history, opts),
       generationConfig: gen
     };
   }
@@ -3208,7 +3392,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           'Content-Type': 'application/json',
           'x-goog-api-key': apiKey
         },
-        body: JSON.stringify(buildBody(opts.history || [], model)),
+        body: JSON.stringify(buildBody(opts.history || [], model, opts)),
         signal: opts.signal
       });
     } catch (e) {
@@ -3879,7 +4063,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     lastImagePrompt: '',
     imageBlobs: new Map(),
     zipAttempt: null,
-    mode: 'normal'
+    mode: 'normal',
+    pending: [],        // المرفقات اللي المستخدم لسه مختارها ومبعتش
+    currentAtts: []     // مرفقات الرسالة اللي بتروح للموديل دلوقتي
   };
 
   /* =========================================================
@@ -4799,10 +4985,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     wrap.className = 'msg ' + (msg.role === 'user' ? 'msg-user' : 'msg-model');
 
     if (msg.role === 'user') {
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble';
-      bubble.textContent = msg.text;
-      wrap.appendChild(bubble);
+      const text = String(msg.text == null ? '' : msg.text);
+      if (text.trim()) {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        wrap.appendChild(bubble);
+      }
+      if (msg.attachments && msg.attachments.length) {
+        wrap.appendChild(attachRow(msg.attachments));
+      }
     } else if (msg.image) {
       wrap.appendChild(imageCard(msg, prevArtifact));
     } else {
@@ -4823,7 +5015,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   function errorElement(err) {
-    const workerCodes = ['no-worker', 'bad-key', 'bad-response', 'server-error', 'http'];
+    const workerCodes = ['no-worker', 'bad-key', 'bad-response', 'server-error', 'http', 'worker-old', 'too-big'];
     const fromWorker = err && workerCodes.indexOf(err.code) !== -1 && useWorker();
     const info = fromWorker ? W.describeError(err) : G.describeError(err);
     const wrap = document.createElement('div');
@@ -5031,6 +5223,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       updatedAt: Date.now(),
       messages: []
     };
+    // أي مرفق متعلّق كان في المحادثة القديمة بيتشال
+    state.pending = [];
+    state.currentAtts = [];
+    renderAttachBar();
+
     updateHeader();
     renderChat();
     closeDrawer();
@@ -5131,6 +5328,297 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       li.appendChild(del);
       list.appendChild(li);
     });
+  }
+
+  /* =========================================================
+     7.5) المرفقات: صور وملفات
+     =========================================================
+     - صورة (كاميرا أو من الجهاز) → بتصغّر وبتتبعت للموديل كـ inlineData
+     - PDF → بيتبعت زي ما هو كـ inlineData (جوجل بتقراه)
+     - ملف نصي (txt, md, csv, json, html, js...) → بيتحوّل نص وبيتبعت مع الرسالة
+     ========================================================= */
+
+  const ATTACH = {
+    maxFiles: 4,
+    maxImageBytes: 10 * 1024 * 1024,
+    maxPdfBytes: 8 * 1024 * 1024,
+    maxTextChars: 12000,
+    maxTextTotal: 16000,
+    imageEdge: 1600,
+    thumbEdge: 320,
+    imageMimes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp', 'image/heic', 'image/heif'],
+    textExts: ['txt', 'md', 'markdown', 'csv', 'json', 'html', 'htm', 'js', 'mjs', 'css', 'xml', 'log',
+      'yml', 'yaml', 'py', 'ts', 'sql', 'ini', 'sh', 'env']
+  };
+
+  function extOf(name) {
+    const m = /\.([a-z0-9]+)$/i.exec(String(name || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function humanSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return n + ' بايت';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + ' كيلو';
+    return (Math.round(n / (1024 * 1024) * 10) / 10) + ' ميجا';
+  }
+
+  function readAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      const r = new FileReader();
+      r.onload = function () { resolve(String(r.result || '')); };
+      r.onerror = function () { reject(new Error('read-failed')); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function readAsText(file) {
+    return new Promise(function (resolve, reject) {
+      const r = new FileReader();
+      r.onload = function () { resolve(String(r.result || '')); };
+      r.onerror = function () { reject(new Error('read-failed')); };
+      r.readAsText(file, 'utf-8');
+    });
+  }
+
+  function loadImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode-failed')); };
+      img.src = url;
+    });
+  }
+
+  function b64Of(dataUrl) {
+    const i = String(dataUrl).indexOf(',');
+    return i === -1 ? '' : String(dataUrl).slice(i + 1);
+  }
+
+  async function prepareImage(file) {
+    const name = file.name || 'صورة';
+    const size = file.size || 0;
+    const type = String(file.type || '').toLowerCase();
+    if (ATTACH.imageMimes.indexOf(type) === -1) throw new Error('unsupported');
+    if (size > ATTACH.maxImageBytes) throw new Error('too-big');
+
+    let img = null;
+    try { img = await loadImageFile(file); } catch (e) { img = null; }
+
+    // مش قادرين نفكّها هنا (زي HEIC على كروم) — بنبعتها زي ما هي
+    if (!img) {
+      const dataUrl = await readAsDataUrl(file);
+      return { kind: 'image', name: name, mime: type, size: size, data: b64Of(dataUrl), thumb: '', w: 0, h: 0 };
+    }
+
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    const scale = Math.min(1, ATTACH.imageEdge / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const blob = await new Promise(function (resolve) {
+      canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.9);
+    });
+    const dataUrl = blob ? await readAsDataUrl(blob) : await readAsDataUrl(file);
+
+    // مصغّرة صغيرة تتحفظ في المحادثة وتظهر في الفقاعة
+    const tScale = Math.min(1, ATTACH.thumbEdge / Math.max(w, h));
+    const tw = Math.max(1, Math.round(w * tScale));
+    const th = Math.max(1, Math.round(h * tScale));
+    const tc = document.createElement('canvas');
+    tc.width = tw;
+    tc.height = th;
+    const tctx = tc.getContext('2d');
+    tctx.fillStyle = '#fff';
+    tctx.fillRect(0, 0, tw, th);
+    tctx.drawImage(canvas, 0, 0, tw, th);
+    let thumb = '';
+    try { thumb = tc.toDataURL('image/jpeg', 0.72); } catch (e) { thumb = ''; }
+
+    return {
+      kind: 'image', name: name, mime: blob ? 'image/jpeg' : type, size: size,
+      data: b64Of(dataUrl), thumb: thumb, w: w0, h: h0
+    };
+  }
+
+  async function preparePdf(file) {
+    if ((file.size || 0) > ATTACH.maxPdfBytes) throw new Error('too-big-pdf');
+    const dataUrl = await readAsDataUrl(file);
+    return {
+      kind: 'pdf', name: file.name || 'ملف.pdf', mime: 'application/pdf',
+      size: file.size || 0, data: b64Of(dataUrl), thumb: ''
+    };
+  }
+
+  async function prepareTextFile(file) {
+    const text = await readAsText(file);
+    if (!text.trim()) throw new Error('empty-file');
+    return { kind: 'text', name: file.name || 'ملف', mime: 'text/plain', size: file.size || 0, text: text, thumb: '' };
+  }
+
+  // سقف مجموع الملفات النصية في الرسالة الواحدة
+  function capTextFiles() {
+    let total = 0;
+    let cut = false;
+    state.pending.forEach(function (a) {
+      if (a.kind !== 'text') return;
+      if (a.text.length > ATTACH.maxTextChars) { a.text = a.text.slice(0, ATTACH.maxTextChars); cut = true; }
+      const room = Math.max(0, ATTACH.maxTextTotal - total);
+      if (a.text.length > room) { a.text = a.text.slice(0, room); cut = true; }
+      total += a.text.length;
+    });
+    if (cut) toast('الملف طويل — بعت أول جزء منه بس');
+  }
+
+  async function addFiles(files) {
+    const list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+
+    for (let i = 0; i < list.length; i++) {
+      if (state.pending.length >= ATTACH.maxFiles) {
+        toast('أقصى عدد مرفقات في الرسالة ' + ATTACH.maxFiles);
+        break;
+      }
+      const file = list[i];
+      const ext = extOf(file.name);
+      const type = String(file.type || '').toLowerCase();
+      const isImage = type.indexOf('image/') === 0 || ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'heic', 'heif'].indexOf(ext) !== -1;
+      const isPdf = type === 'application/pdf' || ext === 'pdf';
+      const isText = ATTACH.textExts.indexOf(ext) !== -1 || type.indexOf('text/') === 0 || type === 'application/json';
+
+      try {
+        let att = null;
+        if (isImage) att = await prepareImage(file);
+        else if (isPdf) att = await preparePdf(file);
+        else if (isText) att = await prepareTextFile(file);
+        else throw new Error('unsupported');
+        state.pending.push(att);
+      } catch (err) {
+        const code = (err && err.message) || '';
+        if (code === 'unsupported') {
+          toast('«' + (file.name || 'الملف') + '» مش مدعوم — ابعت صورة أو PDF أو ملف نصي');
+        } else if (code === 'too-big') {
+          toast('الصورة كبيرة — الحد ' + humanSize(ATTACH.maxImageBytes));
+        } else if (code === 'too-big-pdf') {
+          toast('الـPDF كبير — الحد ' + humanSize(ATTACH.maxPdfBytes));
+        } else if (code === 'empty-file') {
+          toast('«' + (file.name || 'الملف') + '» فاضي');
+        } else {
+          toast('مش قادر أقرا «' + (file.name || 'الملف') + '»');
+        }
+      }
+    }
+
+    capTextFiles();
+    renderAttachBar();
+  }
+
+  // أيقونة ملف بسيطة (SVG بدل الإيموجي عشان تظهر على أي جهاز)
+  function fileIconSvg() {
+    return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>' +
+      '<path d="M14 3v5h5"></path></svg>';
+  }
+
+  function publicAtt(att) {
+    return {
+      kind: att.kind,
+      name: att.name,
+      mime: att.mime,
+      size: att.size,
+      thumb: att.thumb || '',
+      chars: att.kind === 'text' ? att.text.length : 0
+    };
+  }
+
+  function renderAttachBar() {
+    const bar = $('attachBar');
+    if (!bar) return;
+    bar.innerHTML = '';
+    if (!state.pending.length) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+
+    state.pending.forEach(function (att, idx) {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+
+      if (att.kind === 'image' && att.thumb) {
+        const img = document.createElement('img');
+        img.src = att.thumb;
+        img.alt = '';
+        chip.appendChild(img);
+      } else {
+        const ic = document.createElement('span');
+        ic.className = 'chip-ic';
+        ic.innerHTML = fileIconSvg();
+        chip.appendChild(ic);
+      }
+
+      const nm = document.createElement('span');
+      nm.className = 'chip-name';
+      nm.textContent = att.name;
+      chip.appendChild(nm);
+
+      const meta = document.createElement('span');
+      meta.className = 'chip-meta';
+      meta.textContent = att.kind === 'text' ? (att.text.length + ' حرف') : humanSize(att.size);
+      chip.appendChild(meta);
+
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'chip-x';
+      x.setAttribute('aria-label', 'شيل المرفق');
+      x.textContent = '×';
+      x.addEventListener('click', function () {
+        state.pending.splice(idx, 1);
+        renderAttachBar();
+      });
+      chip.appendChild(x);
+
+      bar.appendChild(chip);
+    });
+  }
+
+  // صف المرفقات اللي بيتعرض جوه فقاعة المستخدم
+  function attachRow(list) {
+    const row = document.createElement('div');
+    row.className = 'msg-attach';
+
+    (list || []).forEach(function (att) {
+      if (att.kind === 'image' && att.thumb) {
+        const img = document.createElement('img');
+        img.src = att.thumb;
+        img.alt = att.name || 'صورة';
+        row.appendChild(img);
+        return;
+      }
+      const box = document.createElement('div');
+      box.className = 'att-file';
+      const ic = document.createElement('span');
+      ic.innerHTML = fileIconSvg();
+      const nm = document.createElement('span');
+      nm.className = 'att-nm';
+      nm.textContent = att.name + ' · ' + (att.kind === 'text' && att.chars ? (att.chars + ' حرف') : humanSize(att.size));
+      box.appendChild(ic);
+      box.appendChild(nm);
+      row.appendChild(box);
+    });
+
+    return row;
   }
 
   /* =========================================================
@@ -5235,14 +5723,29 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     try {
       let result;
 
+      const turnAtts = state.currentAtts || [];
+
+      // الصور والـPDF محتاجة نسخة السيرفر الجديدة (١.٢)
+      if (turnAtts.length && useWorker() && !(await workerSupportsAttachments())) {
+        wrap.remove();
+        $('messages').appendChild(errorElement({ code: 'worker-old' }));
+        setStreaming(false);
+        scrollToBottom(true);
+        return;
+      }
+
       if (useWorker()) {
         const lastMsg = state.current.messages[state.current.messages.length - 1];
+        const reqText = lastMsg ? [lastMsg.text, lastMsg.files].filter(Boolean).join('\n\n') : '';
         result = await W.chat({
           url: state.settings.workerUrl,
           key: state.settings.workerKey,
           conversationId: state.current.id,
-          message: (lastMsg && lastMsg.text) || '',
+          message: reqText,
           extra: G.buildExtra(state.current.messages),
+          attachments: turnAtts.map(function (a) {
+            return { kind: a.kind, name: a.name, mime: a.mime, data: a.data };
+          }),
           systemPrompt: window.MABNI.SYSTEM_PROMPT,
           model: state.settings.model,
           signal: state.controller.signal,
@@ -5260,6 +5763,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           apiKey: state.settings.apiKey,
           model: state.settings.model,
           history: state.current.messages,
+          attachments: turnAtts,
           signal: state.controller.signal,
           onDelta: function (delta, full) {
             acc = full;
@@ -5318,7 +5822,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       if (state.current.title === 'محادثة جديدة' || !state.current.title) {
         const firstUser = state.current.messages.filter(function (m) { return m.role === 'user'; })[0];
         if (firstUser) {
-          state.current.title = firstUser.text.replace(/\s+/g, ' ').slice(0, 42) || 'محادثة جديدة';
+          const head = firstUser.text.replace(/\s+/g, ' ').slice(0, 42);
+          const attName = firstUser.attachments && firstUser.attachments.length ? firstUser.attachments[0].name : '';
+          state.current.title = head || attName || 'محادثة جديدة';
         }
       }
       await persistCurrent();
@@ -5332,26 +5838,49 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   async function sendMessage() {
     const input = $('composerInput');
     const text = input.value.trim();
-    if (!text || state.streaming) return;
+    const pending = state.pending.slice();
+    if ((!text && !pending.length) || state.streaming) return;
 
     if (!state.current) newConversation();
 
     // لو بيعدّل على تطبيق/موقع/ملف موجود، بنبعت الوضع المناسب للموديل
     let mode = state.mode;
-    if (mode === 'normal') {
+    if (pending.length) {
+      // فيه مرفق: الطلب بقى «بص على اللي بعتّه»، مش توليد صورة
+      mode = 'normal';
+    } else if (mode === 'normal') {
       const prev = latestArtifactInChat();
       if (prev) mode = prev.kind === 'file' ? 'file' : prev.kind;
     }
 
     const imageMode = mode === 'image';
 
-    state.current.messages.push({ role: 'user', text: text, mode: mode, ts: Date.now() });
+    // الملفات النصية بتتحوّل نص وبتتبعت مع الرسالة نفسها
+    const files = pending.filter(function (a) { return a.kind === 'text'; })
+      .map(function (a) { return '[ملف: ' + a.name + ']\n' + a.text; })
+      .join('\n\n');
+
+    const msg = {
+      role: 'user',
+      text: text,
+      mode: mode,
+      ts: Date.now(),
+      files: files,
+      attachments: pending.map(publicAtt)
+    };
+
+    state.current.messages.push(msg);
+    // الصور والـPDF بيتبعتوا مع الطلب ده بس
+    state.currentAtts = pending.filter(function (a) { return a.kind !== 'text'; });
+
     $('emptyState').classList.add('hidden');
-    $('messages').appendChild(messageElement({ role: 'user', text: text }));
+    $('messages').appendChild(messageElement(msg));
 
     input.value = '';
     input.style.height = 'auto';
     input.placeholder = 'اكتب رسالتك…';
+    state.pending = [];
+    renderAttachBar();
     setMode('normal');
     scrollToBottom(true);
 
@@ -5684,6 +6213,15 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     renderPublishedList();
   }
 
+  function openAttachSheet() {
+    if (state.streaming) { toast('استنى الرد يخلص الأول'); return; }
+    $('attachSheet').classList.remove('hidden');
+  }
+
+  function closeAttachSheet() {
+    $('attachSheet').classList.add('hidden');
+  }
+
   function openSheet(which) {
     if (which === 'settings') {
       applySettingsToUI();
@@ -5706,6 +6244,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     $('settingsSheet').classList.add('hidden');
     $('aboutSheet').classList.add('hidden');
     $('modelSheet').classList.add('hidden');
+    $('attachSheet').classList.add('hidden');
   }
 
   function saveSettings() {
@@ -5760,10 +6299,54 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
      12) الأحداث
      ========================================================= */
 
+  // بيتأكد إن السيرفر نسخة ١.٢ أو أحدث (النسخ القديمة مش بتستقبل صور)
+  let workerVer = '';
+
+  function verAtLeast(v, a, b) {
+    const p = String(v || '').split('.');
+    const major = parseInt(p[0], 10) || 0;
+    const minor = parseInt(p[1], 10) || 0;
+    return major > a || (major === a && minor >= b);
+  }
+
+  async function workerSupportsAttachments() {
+    if (!useWorker()) return true;
+    try {
+      const info = await W.health(workerOpts());
+      workerVer = String((info && info.version) || '');
+    } catch (e) {
+      return true;   // لو الاتصال نفسه فشل، الرسالة العادية هتقول السبب
+    }
+    return verAtLeast(workerVer, 1, 2);
+  }
+
   function wireEvents() {
     $('composerForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
       sendMessage();
+    });
+
+    if ($('attachBtn')) {
+      $('attachBtn').addEventListener('click', function () { openAttachSheet(); });
+    }
+    if ($('attachSheetClose')) $('attachSheetClose').addEventListener('click', closeAttachSheet);
+    if ($('attachSheet')) {
+      $('attachSheet').addEventListener('click', function (ev) {
+        if (ev.target === $('attachSheet')) closeAttachSheet();
+      });
+    }
+    if ($('pickCamera')) $('pickCamera').addEventListener('click', function () { closeAttachSheet(); $('cameraInput').click(); });
+    if ($('pickPhoto')) $('pickPhoto').addEventListener('click', function () { closeAttachSheet(); $('photoInput').click(); });
+    if ($('pickFile')) $('pickFile').addEventListener('click', function () { closeAttachSheet(); $('attachInput').click(); });
+
+    ['cameraInput', 'photoInput', 'attachInput'].forEach(function (id) {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('change', function (ev) {
+        const files = Array.prototype.slice.call(ev.target.files || []);
+        ev.target.value = '';   // عشان يقدر يختار نفس الملف تاني
+        if (files.length) addFiles(files);
+      });
     });
 
     const input = $('composerInput');
@@ -5915,6 +6498,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
+        if (!$('attachSheet').classList.contains('hidden')) { closeAttachSheet(); return; }
         if (!$('modelSheet').classList.contains('hidden')) { closeModelSheet(); return; }
         closeSheets();
         closeDrawer();
