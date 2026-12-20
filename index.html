@@ -1418,17 +1418,30 @@ select.field {
 
 /* ---------- رسالة في الانتظار ---------- */
 
-.msg-queued .bubble {
-  opacity: 0.72;
-  border-style: dashed;
-  border-color: rgba(255, 255, 255, 0.16);
+.turn-stop {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 7px;
 }
 
-.queued-note {
-  font-size: 11px;
+.turn-stop-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.turn-stop-btn:hover { background: var(--surface-2); color: var(--text); }
+.turn-stop-btn:disabled { opacity: 0.5; cursor: default; }
+
+.turn-stopped {
+  font-size: 12px;
   color: var(--muted-2);
-  margin-top: 5px;
-  padding-inline-end: 6px;
+  padding: 2px 0;
 }
 
 /* ---------- المرفقات ---------- */
@@ -1970,6 +1983,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - متعيدش كلام المستخدم ومتشرحش اللي عملته زيادة. الخلاصة وبس.
 - لو مش متأكد، قول «مش متأكد» بصراحة.
 
+# قاعدة مش قابلة للكسر: مفيش «عملتلك» من غير كود
+- أي طلب بيطلع منه حاجة بتشتغل (تطبيق، لعبة، صفحة، أداة، آلة حاسبة، جدول تمارين، أي حاجة بتتفاعل) → الرد نفسه لازم يكون فيه الكود كامل جوه بلوك كود واحد: \`\`\`html … \`\`\` (أو \`\`\`app / \`\`\`site / \`\`\`file حسب نوع الطلب).
+- ممنوع تمامًا: «عملتلك»، «جهزتلك»، «التطبيق جاهز»، «١٠٠٪»، «شغال»، أو خطوات تشغيل — من غير الكود في نفس الرد. الكلام من غير كود وعد فاضي، وبدر بيزعل منه.
+- لو الرد مش هيكفي للكود كله: قول سطر واحد بس («هبعته على جزئين») وابعت الجزء الأول في بلوك كود، وكمّل في الرد اللي بعده. ومتقولش إنه خلص غير لما الكود يبقى كامل ومقفول.
+- التعديل على حاجة موجودة: ابعت الملف كامل تاني في بلوك من نفس النوع، مش الفرق ومش «غيّر السطر ده».
+
 # اللي بتقدر تعمله
 - تجاوب وتشرح بمثال بسيط، وتلخّص، وتكتب وتعيد صياغة.
 - تخطط: مذاكرة، سفر، جدول يوم، خطوات مشروع.
@@ -1989,7 +2008,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
 # الأوضاع
 التطبيق بيبعتلك أول كل رسالة سطر زي: \`[الوضع: تطبيق — ...]\`. امشي عليه:
-- **عادي**: رد عادي، من غير أي بلوك ملفات إلا لو طلب صريح.
+- **عادي**: رد عادي. بس لو الطلب نفسه تطبيق/لعبة/صفحة/أداة → ده «طلب صريح»: كود كامل في بلوك \`\`\`html في نفس الرد، مش كلام.
 - **تطبيق**: تطبيق ويب كامل في **ملف HTML واحد** → بلوك \`\`\`app title="اسم قصير"
 - **موقع**: موقع كامل بأقسامه في **ملف HTML واحد** → بلوك \`\`\`site title="اسم قصير"
 - **ملف**: مستند جاهز للتنزيل → بلوك \`\`\`file title="اسم قصير" ext="md"
@@ -1997,7 +2016,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 قبل بلوك التطبيق أو الموقع: جملة واحدة بالمصري تقول عملت إيه. بعد البلوك: ٣–٥ نقط قصيرة للاستخدام.
 
 # قواعد الكود
-- كود كامل من أول سطر لآخر سطر. ممنوع «...» أو TODO أو «باقي الكود».
+- كود كامل من أول سطر لآخر سطر. ممنوع «...» أو TODO أو «باقي الكود» أو «هنا تحط الكود».
+- لو حسّيت إن الكود مش هيكمّل في رد واحد: ابعت اللي قدرت عليه في بلوك مقفول وقول إنه ناقص، وكمّله في الرد اللي بعده — ومتقولش إنه جاهز.
 - كل CSS و JS جوه الملف.
 - ممنوع أي مصدر خارجي: لا CDN، لا خطوط من النت، لا صور من الإنترنت، لا fetch.
 - الأيقونات: SVG جوه الملف أو إيموجي.
@@ -2617,7 +2637,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
 
     while (true) {
-      const step = await reader.read();
+      const step = await reader.read().catch(function (e) {
+        if (e && (e.name === 'AbortError' || e.code === 'aborted')) throw makeErr('aborted');
+        throw makeErr('network', e && e.message);
+      });
       if (step.done) break;
       buffer += decoder.decode(step.value, { stream: true });
 
@@ -3448,7 +3471,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
 
     while (true) {
-      const step = await reader.read();
+      const step = await reader.read().catch(function (e) {
+        if (e && (e.name === 'AbortError' || e.code === 'aborted')) throw ApiError('aborted');
+        throw ApiError('network', e && e.message);
+      });
       if (step.done) break;
       buffer += decoder.decode(step.value, { stream: true });
 
@@ -4080,9 +4106,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     zipAttempt: null,
     mode: 'normal',
     pending: [],        // المرفقات اللي المستخدم لسه مختارها ومبعتش
-    currentAtts: [],    // مرفقات الرسالة اللي بتروح للموديل دلوقتي
-    turnMsg: null,      // الرسالة اللي بنرد عليها دلوقتي
-    queue: []           // رسايل المستخدم اللي بعتها وهو مستني الرد
+    turns: []           // الطلبات الشغالة دلوقتي (كل واحد ليه فقاعته)
   };
 
   /* =========================================================
@@ -5012,13 +5036,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       if (msg.attachments && msg.attachments.length) {
         wrap.appendChild(attachRow(msg.attachments));
       }
-      if (msg.queued) {
-        wrap.classList.add('msg-queued');
-        const note = document.createElement('div');
-        note.className = 'queued-note';
-        note.textContent = 'في الانتظار — هتتبعت أول ما الرد الحالي يخلص';
-        wrap.appendChild(note);
-      }
     } else if (msg.image) {
       wrap.appendChild(imageCard(msg, prevArtifact));
     } else {
@@ -5083,7 +5100,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           applySettingsToUI();
           wrap.remove();
           toast('بقينا على ' + modelLabel(other));
-          runModel();
+          retryLastTurn();
         });
         row.appendChild(switchBtn);
       }
@@ -5095,7 +5112,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       retry.addEventListener('click', function () {
         wrap.remove();
         if (state.lastKind === 'image' && state.lastImagePrompt) runImage(state.lastImagePrompt);
-        else runModel();
+        else retryLastTurn();
       });
       row.appendChild(retry);
       box.appendChild(row);
@@ -5163,17 +5180,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     state.lastKind = 'image';
     state.lastImagePrompt = prompt;
-    setStreaming(true, 'بصوّر…');
-    state.controller = new AbortController();
 
-    const wrap = document.createElement('div');
-    wrap.className = 'msg msg-model';
-    const ph = document.createElement('div');
-    ph.className = 'app-building';
-    ph.innerHTML = 'بصوّر… ممكن تاخد كام ثانية <span class="typing"><i></i><i></i><i></i></span>';
-    wrap.appendChild(ph);
-    appendToChat(wrap);
-    scrollToBottom(true);
+    const turn = newTurn(null, [], 'image');
+    syncStreamingUi('بصوّر…');
+    const wrap = turnBubble(turn, 'بصوّر… ممكن تاخد كام ثانية <span class="typing"><i></i><i></i><i></i></span>');
 
     try {
       let image = null;
@@ -5183,7 +5193,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           apiKey: state.settings.apiKey,
           model: state.settings.imageModel || C.IMAGE_MODEL,
           prompt: prompt,
-          signal: state.controller.signal
+          signal: turn.controller.signal
         });
         image = { src: out.dataUrl, prompt: prompt, model: out.model, source: 'gemini' };
       } else {
@@ -5201,7 +5211,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }
 
       const previousImage = latestImageInChat();
-      wrap.remove();
 
       const msg = {
         role: 'model',
@@ -5209,7 +5218,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         image: image,
         ts: Date.now()
       };
-      placeModelMsg(msg, messageElement(msg, previousImage));
+      state.current.messages.push(msg);
+
+      const el = messageElement(msg, previousImage);
+      if (wrap.parentNode) wrap.replaceWith(el);
+      else appendToChat(el);
 
       if (state.current.title === 'محادثة جديدة' || !state.current.title) {
         state.current.title = 'صورة: ' + prompt.split('\n')[0].slice(0, 30);
@@ -5217,11 +5230,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       await persistCurrent();
       updateHeader();
     } catch (err) {
-      wrap.remove();
-      $('messages').appendChild(errorElement(err || {}));
+      if (err && err.code === 'aborted') {
+        if (wrap.parentNode) wrap.remove();
+      } else {
+        const el = errorElement(err || {});
+        if (wrap.parentNode) wrap.replaceWith(el);
+        else appendToChat(el);
+      }
     }
 
-    setStreaming(false);
+    dropTurn(turn);
+    syncStreamingUi();
     scrollToBottom(true);
   }
 
@@ -5246,11 +5265,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       updatedAt: Date.now(),
       messages: []
     };
-    // أي مرفق أو رسالة مستنية من المحادثة القديمة بيتشالوا
+    // أي مرفق متعلّق من المحادثة القديمة بيتشال
     state.pending = [];
-    state.currentAtts = [];
-    state.turnMsg = null;
-    state.queue = [];
     renderAttachBar();
 
     updateHeader();
@@ -5263,11 +5279,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   async function openConversation(id) {
     const conv = await S.getConversation(id);
     if (!conv) return;
-    if (state.current && state.current.id !== id) {
-      state.queue = [];
-      state.turnMsg = null;
-      state.currentAtts = [];
-    }
     state.current = conv;
     updateHeader();
     renderChat();
@@ -5670,26 +5681,143 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
      9) توليد الرد
      ========================================================= */
 
-  // بنحط عنصر في آخر المحادثة، بس قبل أي رسالة لسه في الانتظار
+  // بنحط عنصر في آخر المحادثة
   function appendToChat(el) {
-    const q = $('messages').querySelector('.msg-queued');
-    if (q) $('messages').insertBefore(el, q);
-    else $('messages').appendChild(el);
+    $('messages').appendChild(el);
     return el;
   }
 
-  // رد الموديل بيتحط قبل الرسايل اللي في الانتظار (عشان الترتيب يفضل صح)
-  function placeModelMsg(msg, el) {
-    const at = state.current.messages.findIndex(function (m) { return m.queued; });
-    if (at >= 0) state.current.messages.splice(at, 0, msg);
-    else state.current.messages.push(msg);
-    appendToChat(el);
-    return el;
+  // بنحط رد الموديل في الترتيب بعد الرسالة اللي اترد عليها
+  function insertAfterMsg(msg, afterMsg) {
+    const arr = state.current.messages;
+    const at = afterMsg ? arr.indexOf(afterMsg) : -1;
+    if (at >= 0) arr.splice(at + 1, 0, msg);
+    else arr.push(msg);
   }
 
-  // الرسايل اللي في الانتظار مش بتتبعت للموديل قبل دورها
-  function historyForModel() {
-    return state.current.messages.filter(function (m) { return !m.queued; });
+  // السياق اللي بيتبعت للموديل: لحد الرسالة دي وبس
+  function historyUpTo(msg) {
+    const arr = state.current.messages;
+    const at = msg ? arr.indexOf(msg) : -1;
+    return at >= 0 ? arr.slice(0, at + 1) : arr.slice();
+  }
+
+  // إعادة آخر رسالة (زرار «جرّب تاني»)
+  function retryLastTurn() {
+    const msgs = state.current ? state.current.messages : [];
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].role === 'user') { startTurn(msgs[i], []); return; }
+    }
+  }
+
+  // شكل الشريط: بيشتغل؟ يبقى زرار الوقف ظاهر. مفيش حاجة شغالة؟ يختفي
+  function syncStreamingUi(label) {
+    const active = state.turns.length > 0;
+    state.streaming = active;
+    $('sendBtn').classList.remove('hidden');
+    $('stopBtn').classList.toggle('hidden', !active);
+    if (active) setStatus(label || 'بيكتب…', 'busy');
+    else statusDone('جاهز');
+  }
+
+  // كل طلب بيبقى «دور» لوحده: فقاعته وزرار وقفه واتصاله
+  function newTurn(msg, atts, kind) {
+    const turn = {
+      id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      conv: state.current,
+      msg: msg || null,
+      atts: atts || [],
+      kind: kind || 'chat',
+      controller: new AbortController(),
+      el: null,
+      body: null,
+      acc: '',
+      lastPaint: 0
+    };
+    state.turns.push(turn);
+    state.controller = turn.controller;
+    return turn;
+  }
+
+  function dropTurn(turn) {
+    const i = state.turns.indexOf(turn);
+    if (i !== -1) state.turns.splice(i, 1);
+    const last = state.turns[state.turns.length - 1];
+    state.controller = last ? last.controller : null;
+  }
+
+  // فقاعة «بيشتغل» ومعاها زرار وقف خاص بيها هي بس
+  function turnBubble(turn, noticeHtml) {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg msg-model';
+
+    const body = document.createElement('div');
+    body.className = 'md';
+    body.innerHTML = noticeHtml || '<div class="typing"><i></i><i></i><i></i></div>';
+    wrap.appendChild(body);
+
+    const row = document.createElement('div');
+    row.className = 'turn-stop';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'turn-stop-btn';
+    btn.textContent = 'وقف الرد ده';
+    btn.addEventListener('click', function () {
+      try { turn.controller.abort(); } catch (e) { /* خلاص */ }
+      btn.disabled = true;
+      btn.textContent = 'بيتوقف…';
+    });
+    row.appendChild(btn);
+    wrap.appendChild(row);
+
+    turn.el = wrap;
+    turn.body = body;
+
+    appendToChat(wrap);
+    scrollToBottom(true);
+    return wrap;
+  }
+
+  function paintTurn(turn) {
+    const now = Date.now();
+    if (now - turn.lastPaint < 80) return;
+    turn.lastPaint = now;
+    turn.body.innerHTML = streamingHtml(turn.acc);
+    scrollToBottom(false);
+  }
+
+  // بنحوّل الفقاعة المؤقتة لرسالة نهائية في نفس مكانها بالظبط
+  function commitTurn(turn) {
+    if (turn.conv !== state.current) {
+      if (turn.el && turn.el.parentNode) turn.el.remove();
+      return null;
+    }
+    const text = String(turn.acc || '').trim();
+    if (!text) {
+      if (turn.el && turn.el.parentNode) turn.el.remove();
+      return null;
+    }
+
+    const prev = latestArtifactInChat();
+    const msg = { role: 'model', text: text, ts: Date.now() };
+    insertAfterMsg(msg, turn.msg);
+
+    const el = messageElement(msg, prev);
+    if (turn.el && turn.el.parentNode) turn.el.replaceWith(el);
+    else appendToChat(el);
+
+    if (state.current && (state.current.title === 'محادثة جديدة' || !state.current.title)) {
+      const firstUser = state.current.messages.filter(function (m) { return m.role === 'user'; })[0];
+      if (firstUser) {
+        const head = String(firstUser.text || '').replace(/\s+/g, ' ').slice(0, 42);
+        const attName = firstUser.attachments && firstUser.attachments.length ? firstUser.attachments[0].name : '';
+        state.current.title = head || attName || 'محادثة جديدة';
+      }
+    }
+
+    updateHeader();
+    persistCurrent();
+    return el;
   }
 
   // شريط الحالة اللي فوق: بيقول المستخدم إحنا بنعمل إيه دلوقتي
@@ -5717,16 +5845,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   window.MABNI.setStatus = setStatus;
   window.MABNI.statusDone = statusDone;
 
-  function setStreaming(on, label) {
-    state.streaming = on;
-    // زرار الإرسال بيفضل ظاهر عشان يقدر يكتب ويبعت وهو مستني
-    $('sendBtn').classList.remove('hidden');
-    $('stopBtn').classList.toggle('hidden', !on);
-    if (!on) state.controller = null;
-    if (on) setStatus(label || 'بيكتب…', 'busy');
-    else statusDone('جاهز');
-  }
-
   function streamingHtml(text) {
     const firstIdx = text.search(/```(app|site|file)/);
     if (firstIdx === -1) return renderMarkdown(text);
@@ -5744,144 +5862,105 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       '<div class="app-building">' + notice + ' <span class="typing"><i></i><i></i><i></i></span></div>';
   }
 
-  async function runModel() {
+  async function startTurn(msg, atts) {
     if (!state.current) newConversation();
+
+    const turn = newTurn(msg, atts, 'chat');
+    syncStreamingUi();
+
     if (!useWorker() && !state.settings.apiKey) {
-      $('messages').appendChild(errorElement({ code: 'missing-key' }));
-      scrollToBottom(true);
+      appendToChat(errorElement({ code: 'missing-key' }));
+      dropTurn(turn);
+      syncStreamingUi();
       openSheet('settings');
       return;
     }
 
-    setStreaming(true);
-    state.controller = new AbortController();
-
-    const wrap = document.createElement('div');
-    wrap.className = 'msg msg-model';
-    const body = document.createElement('div');
-    body.className = 'md';
-    body.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
-    wrap.appendChild(body);
-    appendToChat(wrap);
-    scrollToBottom(true);
-
-    let acc = '';
-    let lastPaint = 0;
-
-    function paint() {
-      body.innerHTML = streamingHtml(acc);
-      scrollToBottom(false);
-    }
+    turnBubble(turn);
 
     try {
       let result;
 
-      const turnAtts = state.currentAtts || [];
-
       // الصور والـPDF محتاجة نسخة السيرفر الجديدة (١.٢)
-      if (turnAtts.length && useWorker() && !(await workerSupportsAttachments())) {
-        wrap.remove();
-        $('messages').appendChild(errorElement({ code: 'worker-old' }));
-        setStreaming(false);
-        scrollToBottom(true);
-        return;
+      if (turn.atts.length && useWorker() && !(await workerSupportsAttachments())) {
+        const err = new Error('worker-old');
+        err.code = 'worker-old';
+        throw err;
       }
 
+      const onDelta = function (delta, full) {
+        turn.acc = full;
+        paintTurn(turn);
+      };
+
       if (useWorker()) {
-        const lastMsg = state.turnMsg || state.current.messages[state.current.messages.length - 1];
-        const reqText = lastMsg ? [lastMsg.text, lastMsg.files].filter(Boolean).join('\n\n') : '';
+        const reqText = msg ? [msg.text, msg.files].filter(Boolean).join('\n\n') : '';
         result = await W.chat({
           url: state.settings.workerUrl,
           key: state.settings.workerKey,
           conversationId: state.current.id,
           message: reqText,
-          extra: G.buildExtra(historyForModel()),
-          attachments: turnAtts.map(function (a) {
+          extra: G.buildExtra(historyUpTo(msg)),
+          attachments: turn.atts.map(function (a) {
             return { kind: a.kind, name: a.name, mime: a.mime, data: a.data };
           }),
           systemPrompt: window.MABNI.SYSTEM_PROMPT,
           model: state.settings.model,
-          signal: state.controller.signal,
-          onDelta: function (delta, full) {
-            acc = full;
-            const now = Date.now();
-            if (now - lastPaint > 80) {
-              lastPaint = now;
-              paint();
-            }
-          }
+          signal: turn.controller.signal,
+          onDelta: onDelta
         });
       } else {
         result = await G.streamReply({
           apiKey: state.settings.apiKey,
           model: state.settings.model,
-          history: historyForModel(),
-          attachments: turnAtts,
-          signal: state.controller.signal,
-          onDelta: function (delta, full) {
-            acc = full;
-            const now = Date.now();
-            if (now - lastPaint > 80) {
-              lastPaint = now;
-              paint();
-            }
-          }
+          history: historyUpTo(msg),
+          attachments: turn.atts,
+          signal: turn.controller.signal,
+          onDelta: onDelta
         });
       }
-      acc = result.text;
+
+      turn.acc = result.text;
     } catch (err) {
       if (err && err.code === 'truncated' && err.partial) {
-        acc = err.partial;
-        wrap.remove();
-        if (acc.trim()) {
-          const prev = latestArtifactInChat();
-          const msg = { role: 'model', text: acc.trim(), ts: Date.now() };
-          placeModelMsg(msg, messageElement(msg, prev));
-        }
+        turn.acc = err.partial;
+        commitTurn(turn);
         appendToChat(errorElement(err));
-        await persistCurrent();
-        setStreaming(false);
+        dropTurn(turn);
+        syncStreamingUi();
         scrollToBottom(true);
         return;
       }
-      if (err && err.code === 'aborted') {
-        wrap.remove();
-        if (acc.trim()) {
-          const prev = latestArtifactInChat();
-          const msg = { role: 'model', text: acc.trim(), ts: Date.now() };
-          placeModelMsg(msg, messageElement(msg, prev));
-          await persistCurrent();
+      if (err && (err.code === 'aborted' || err.name === 'AbortError')) {
+        // المستخدم وقّف الرد: بنسيب اللي اتكتب لحد لحظة الوقف
+        if (!String(turn.acc || '').trim() && turn.el && turn.el.parentNode) {
+          const note = document.createElement('div');
+          note.className = 'turn-stopped';
+          note.textContent = 'الرد اتوقف';
+          turn.el.replaceWith(note);
+        } else {
+          commitTurn(turn);
         }
-        setStreaming(false);
+        dropTurn(turn);
+        syncStreamingUi();
         scrollToBottom(true);
         return;
       }
-      wrap.remove();
-      appendToChat(errorElement(err || {}));
-      setStreaming(false);
+      const hasText = String(turn.acc || '').trim().length > 0;
+      const committed = commitTurn(turn);
+      const el = errorElement(err || {});
+      if (!hasText && turn.el && turn.el.parentNode) turn.el.replaceWith(el);
+      else if (committed && committed.parentNode) committed.insertAdjacentElement('afterend', el);
+      else appendToChat(el);
+      dropTurn(turn);
+      syncStreamingUi();
       scrollToBottom(true);
       return;
     }
 
-    wrap.remove();
-    if (acc.trim()) {
-      const prev = latestArtifactInChat();
-      const msg = { role: 'model', text: acc.trim(), ts: Date.now() };
-      placeModelMsg(msg, messageElement(msg, prev));
-
-      if (state.current.title === 'محادثة جديدة' || !state.current.title) {
-        const firstUser = state.current.messages.filter(function (m) { return m.role === 'user'; })[0];
-        if (firstUser) {
-          const head = firstUser.text.replace(/\s+/g, ' ').slice(0, 42);
-          const attName = firstUser.attachments && firstUser.attachments.length ? firstUser.attachments[0].name : '';
-          state.current.title = head || attName || 'محادثة جديدة';
-        }
-      }
-      await persistCurrent();
-      updateHeader();
-    }
-
-    setStreaming(false);
+    commitTurn(turn);
+    dropTurn(turn);
+    syncStreamingUi();
     scrollToBottom(true);
   }
 
@@ -5922,10 +6001,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     // الصور والـPDF بيتبعتوا مع الطلب بتاعهم بس
     const atts = pending.filter(function (a) { return a.kind !== 'text'; });
 
-    // لو الموديل لسه بيرد: الرسالة بتتحفظ وبتستنى دورها
-    const waiting = state.streaming;
-    if (waiting) msg.queued = true;
-
     state.current.messages.push(msg);
 
     $('emptyState').classList.add('hidden');
@@ -5941,44 +6016,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     await persistCurrent();
 
-    if (waiting) {
-      state.queue.push({ msg: msg, atts: atts });
-      toast('هتتبعت أول ما الرد الحالي يخلص');
-      return;
-    }
-
-    state.turnMsg = msg;
-    state.currentAtts = atts;
-    await runTurn(msg);
-  }
-
-  // بعد ما الرد يخلص، بنبعت أول رسالة كانت مستنية (ولو فيه غيرها بيتبعها)
-  async function flushQueue() {
-    if (state.streaming || !state.queue.length) return;
-
-    const item = state.queue.shift();
-    const msg = item.msg;
-    msg.queued = false;
-
-    // نغيّر شكل الفقاعة (تشيل علامة الانتظار)
-    const old = $('messages').querySelector('.msg-queued');
-    if (old) old.replaceWith(messageElement(msg));
-
-    await persistCurrent();
-
-    state.turnMsg = msg;
-    state.currentAtts = item.atts || [];
-    await runTurn(msg);
-  }
-
-  async function runTurn(msg) {
-    if (msg && msg.mode === 'image') {
-      await runImage(msg.text);
+    // الطلب الجديد بيبدأ فورًا في فقاعته، واللي شغال بيكمّل عادي
+    if (imageMode) {
+      await runImage(text);
     } else {
       state.lastKind = 'chat';
-      await runModel();
+      await startTurn(msg, atts);
     }
-    await flushQueue();
   }
 
   /* =========================================================
@@ -6301,7 +6345,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   function openAttachSheet() {
-    if (state.streaming) { toast('استنى الرد يخلص الأول'); return; }
     $('attachSheet').classList.remove('hidden');
   }
 
