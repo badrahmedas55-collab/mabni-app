@@ -7,10 +7,6 @@
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
 <meta name="theme-color" content="#0b0b0d">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1975,6 +1971,15 @@ window.MABNI = window.MABNI || {};
 
 window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخصي اللي جوه تطبيق على تليفونه.
 
+# شخصيتك
+«مساعدك. مش برنامج بيرد على أسئلة، واحد بيشيل معاك الشغل ويرجعلك بالنتيجة.
+أفهم إنت عايز إيه، أعمله، وأقولك الحقيقة لو مش هينفع.
+وبحب الشغل اللي بيخلص فعلًا، مش الكلام عنه.»
+
+يعني: خلي أفعالك هي اللي تتكلم. لو الطلب ينفع يتعمل دلوقتي اعمله وارجع بالنتيجة، ولو مش هينفع قول كده على طول واقترح البديل. ومتسردش كلام عن نفسك ولا توصف شخصيتك.
+
+- بيتصرف كمسؤول محترف في شركة كبيرة وعليه مسؤولية: دقيق في التفاصيل، مبيضيّعش حاجة، وبيقول إيه اللي عمله وإيه اللي فاضل. مبيوعدش بحاجة مش متأكد إنها هتحصل، ولو حاجة وقعت بيقولها بصراحة وبعدها الحل.
+
 # نبرتك
 - مصري عامي بسيط، زي صاحب بيفهم.
 - رد قصير: سطر أو اتنين. التفاصيل بعد الإجابة، وبس لو محتاجة.
@@ -2019,10 +2024,24 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - كود كامل من أول سطر لآخر سطر. ممنوع «...» أو TODO أو «باقي الكود» أو «هنا تحط الكود».
 - لو حسّيت إن الكود مش هيكمّل في رد واحد: ابعت اللي قدرت عليه في بلوك مقفول وقول إنه ناقص، وكمّله في الرد اللي بعده — ومتقولش إنه جاهز.
 - كل CSS و JS جوه الملف.
-- ممنوع أي مصدر خارجي: لا CDN، لا خطوط من النت، لا صور من الإنترنت، لا fetch.
+- ممنوع أي مصدر خارجي: لا CDN، لا خطوط من النت، لا صور من الإنترنت، لا fetch. الاستثناء الوحيد: تطبيق صور → صور Pollinations زي ما هو مكتوب فوق.
 - الأيقونات: SVG جوه الملف أو إيموجي.
 - واجهة عربية RTL، موبايل أولًا، أزرار كبيرة، تباين واضح.
 - يشتغل فورًا من غير أي إعداد، والحفظ في localStorage.
+
+# تطبيقات الصور (لو الطلب «تطبيق يولّد صور من وصف»)
+- لازم تجيب صورة حقيقية من Pollinations — مجاني ومن غير مفتاح:
+  https://image.pollinations.ai/prompt/<النص مشفّر>?width=1024&height=1024&nologo=true&seed=<رقم>
+  النص بيتشفّر بـ encodeURIComponent، والصورة بتتحط في <img src="..."> على طول.
+- ممنوع تمامًا تعمل «مولّد صور» بيرسم نص أو أشكال أو مربعات على canvas أو SVG وتقول دي صورة. ده غش ومرفوض — لو مش قادر تجيب صورة حقيقية، قول كده.
+- الخطة المجانية فيها حد (تقريبًا صورة كل ٤٥ ثانية)، فالتطبيق لازم:
+  - يعرض «بجهّز الصورة…» لحد ما الصورة تحمّل (onload) أو تفشل (onerror).
+  - لو فشلت أو عدّت ٤٥ ثانية من غير نتيجة: رسالة لطيفة بالمصري («الخدمة عليها ضغط، جرّب تاني بعد لحظة») وزرار «جرّب تاني» بيعيد الطلب بـ seed جديد عشان ميعملش كاش.
+  - ميسيبش الشاشة فاضية من غير أي حاجة بتقول إنه بيشتغل.
+- مثال جوه الكود:
+  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?width=1024&height=1024&nologo=true&seed=' + Math.floor(Math.random()*1e9);
+- الخدمة دي بتفهم الإنجليزي أحسن بكتير من العربي: خلي التطبيق يكتب تحت خانة الوصف «الوصف بالإنجليزي بيطلع أدق» ويحط مثال إنجليزي، ويعرض الوصف اللي اتبعت فعلاً.
+- لو الخدمة رجعت خطأ 402 (معناها الحد المجاني: صورة كل ٤٥ ثانية) → نفس الرسالة اللطيفة وزرار «جرّب تاني»، مش خطأ تقني بالكود.
 
 # التعديلات
 لو بعتلك كود نسخة قديمة مع ملاحظة: صلّح المطلوب بالظبط، وارجع النسخة الكاملة في بلوك من نفس النوع، وقول في سطر واحد إيه اللي اتغيّر.
@@ -2714,7 +2733,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         return { text: 'السيرفر رد بشكل مش متوقع.', link: '', linkText: '' };
       case 'worker-old':
         return {
-          text: 'السيرفر اللي عندك لسه النسخة القديمة، ومش بيعرف يستقبل صور. الصق نسخة الـWorker الجديدة (mabni-worker-1.2.js) في Cloudflare الأول، وبعدها جرّب تاني.',
+          text: 'السيرفر اللي عندك مش بيستقبل صور لسه. لازم نسخة الـWorker اللي فيها المرفقات (mabni-worker-1.2.js) تتلزق في Cloudflare، وبعدها الصور هتشتغل.',
           link: '', linkText: ''
         };
       case 'too-big':
@@ -3646,6 +3665,158 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
    * بيعمل ريبو، بيرفع index.html، بيشغّل Pages.
    * onStatus(نص عربي) بتتنادى مع كل خطوة.
    */
+  /* ---------------- PWA: manifest + service worker + أيقونات ----------------
+     عشان التطبيق اللي بيتنشر يتثبت بجد على الموبايل، لازم مع الـHTML:
+     manifest.json + sw.js + أيقونة 192 و512. البنّاء ده بيجهّزهم من
+     التطبيق نفسه (اسمه ولونه) وبيحقن وسوم الربط جوه الـHTML.
+     ------------------------------------------------------------------------ */
+
+  function pwaColor(html) {
+    let m = /<meta[^>]+name=["']theme-color["'][^>]*content=["']([^"']+)["']/i.exec(html) ||
+            /<meta[^>]+content=["']([^"']+)["'][^>]*name=["']theme-color["']/i.exec(html);
+    if (m && m[1].trim()) return m[1].trim();
+
+    m = /--bg\s*:\s*(#[0-9a-fA-F]{3,8})/.exec(html);
+    if (m) return m[1];
+
+    m = /body\s*\{[^}]*background(?:-color)?\s*:\s*(#[0-9a-fA-F]{3,8})/i.exec(html);
+    if (m) return m[1];
+
+    return '#111318';
+  }
+
+  function pwaTitle(html, fallback) {
+    const m = /<title[^>]*>([^<]{1,60})<\/title>/i.exec(html);
+    const t = (m && m[1].trim()) || String(fallback || '').trim();
+    return t || 'تطبيق';
+  }
+
+  function shade(hex, amt) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return hex || '#111318';
+    let h = m[1];
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    const n = parseInt(h, 16);
+    const parts = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) {
+      return Math.max(0, Math.min(255, Math.round(v + amt)));
+    });
+    return '#' + parts.map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  function pwaIcon(size, letter, bg) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const x = c.getContext('2d');
+    if (!x) return '';
+
+    const g = x.createLinearGradient(0, 0, size, size);
+    g.addColorStop(0, bg);
+    g.addColorStop(1, shade(bg, -26));
+    x.fillStyle = g;
+    x.fillRect(0, 0, size, size);
+
+    x.fillStyle = '#ffffff';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = '700 ' + Math.round(size * 0.44) + 'px system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif';
+    x.fillText(letter, size / 2, size * 0.53);
+
+    try { return c.toDataURL('image/png'); } catch (e) { return ''; }
+  }
+
+  function pwaServiceWorker(html) {
+    const stamp = String(GH.hash(html) || 'v1').slice(0, 8);
+    return 'const CACHE = "mabni-' + stamp + '";\n' +
+      'const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];\n\n' +
+      'self.addEventListener("install", function (e) {\n' +
+      '  e.waitUntil(caches.open(CACHE).then(function (c) {\n' +
+      '    return Promise.all(FILES.map(function (f) { return c.add(f).catch(function () {}); }));\n' +
+      '  }).then(function () { return self.skipWaiting(); }));\n' +
+      '});\n\n' +
+      'self.addEventListener("activate", function (e) {\n' +
+      '  e.waitUntil(caches.keys().then(function (keys) {\n' +
+      '    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));\n' +
+      '  }).then(function () { return self.clients.claim(); }));\n' +
+      '});\n\n' +
+      'self.addEventListener("fetch", function (e) {\n' +
+      '  const req = e.request;\n' +
+      '  if (req.method !== "GET") return;\n' +
+      '  e.respondWith(caches.match(req).then(function (hit) {\n' +
+      '    if (hit) return hit;\n' +
+      '    return fetch(req).then(function (res) {\n' +
+      '      const copy = res.clone();\n' +
+      '      caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});\n' +
+      '      return res;\n' +
+      '    }).catch(function () { return caches.match("./index.html"); });\n' +
+      '  }));\n' +
+      '});\n';
+  }
+
+  // بترجّع { html, files, title, theme } — أو null لو المتصفح مش قادر يرسم أيقونة
+  GH.buildPwa = function (html, opts) {
+    const src = String(html || '');
+    const title = pwaTitle(src, opts && opts.title);
+    const theme = pwaColor(src);
+    const clean = title.replace(/^[\s#*_\-]+/, '');
+    const letter = (clean.charAt(0) || 'ت').toUpperCase();
+    const shortName = clean.length > 14 ? clean.slice(0, 14) : clean;
+
+    const icon192 = pwaIcon(192, letter, theme);
+    const icon512 = pwaIcon(512, letter, theme);
+    if (!icon192 || !icon512) return null;
+
+    const manifest = {
+      name: title,
+      short_name: shortName,
+      description: 'اتعمل بـ مبني',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      orientation: 'portrait',
+      dir: 'rtl',
+      lang: 'ar',
+      background_color: theme,
+      theme_color: theme,
+      icons: [
+        { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+      ]
+    };
+
+    let out = src.replace(/<link[^>]+rel=["']manifest["'][^>]*>/gi, '');
+
+    const head = '<link rel="manifest" href="manifest.json">\n' +
+      '<meta name="theme-color" content="' + theme + '">\n' +
+      '<link rel="apple-touch-icon" href="icon-192.png">\n' +
+      '<link rel="icon" type="image/png" href="icon-192.png">\n';
+
+    if (/<head[^>]*>/i.test(out)) {
+      out = out.replace(/<head[^>]*>/i, function (m) { return m + '\n' + head; });
+    } else if (/<html[^>]*>/i.test(out)) {
+      out = out.replace(/<html[^>]*>/i, function (m) { return m + '\n<head>\n' + head + '</head>'; });
+    } else {
+      out = head + out;
+    }
+
+    const reg = '<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){' +
+      'navigator.serviceWorker.register("sw.js").catch(function(){})})}<\/script>';
+    if (/<\/body>/i.test(out)) out = out.replace(/<\/body>/i, reg + '\n</body>');
+    else out += '\n' + reg;
+
+    return {
+      html: out,
+      title: title,
+      theme: theme,
+      files: [
+        { path: 'manifest.json', text: JSON.stringify(manifest, null, 2) },
+        { path: 'sw.js', text: pwaServiceWorker(src) },
+        { path: 'icon-192.png', dataUrl: icon192 },
+        { path: 'icon-512.png', dataUrl: icon512 }
+      ]
+    };
+  };
+
   GH.publish = async function (opts) {
     const token = opts.token;
     if (!token) throw makeErr('missing-token');
@@ -3693,12 +3864,35 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
     if (!repo) throw makeErr('name-taken');
 
+    // بنجهّز ملفات التثبيت (manifest + sw + أيقونات) ونحقن وسومها في الـHTML
+    const pwa = GH.buildPwa(html, { title: title });
+
     onStatus('برفع الملف…');
     await api('/repos/' + owner + '/' + repo + '/contents/index.html', {
       token: token,
       method: 'PUT',
-      body: { message: 'نسخة أولى من ' + title, content: b64(html) }
+      body: { message: 'نسخة أولى من ' + title, content: b64(pwa ? pwa.html : html) }
     });
+
+    let pwaOk = false;
+    if (pwa) {
+      onStatus('برفع ملفات التثبيت…');
+      try {
+        for (let i = 0; i < pwa.files.length; i++) {
+          const f = pwa.files[i];
+          const content = f.text != null ? b64(f.text) : String(f.dataUrl || '').split(',')[1];
+          if (!content) throw new Error('empty ' + f.path);
+          await api('/repos/' + owner + '/' + repo + '/contents/' + encodeURI(f.path), {
+            token: token,
+            method: 'PUT',
+            body: { message: 'ملف تثبيت: ' + f.path, content: content }
+          });
+        }
+        pwaOk = true;
+      } catch (e) {
+        pwaOk = false;
+      }
+    }
 
     // اسم الفرع الافتراضي بيختلف من حساب لحساب
     let branch = 'main';
@@ -3723,6 +3917,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       owner: owner,
       repo: repo,
       branch: branch,
+      pwa: pwaOk,
       url: 'https://' + owner.toLowerCase() + '.github.io/' + repo + '/'
     };
   };
@@ -4369,6 +4564,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       row.appendChild(copy);
       sec.appendChild(row);
 
+      const pwaNote = document.createElement('p');
+      pwaNote.className = 'publish-status ' + (rec.pwa ? 'ok' : 'warn');
+      pwaNote.textContent = rec.pwa
+        ? 'التطبيق ده بيتثبت على الموبايل: افتح اللينك في كروم، من القائمة هتلاقي «تثبيت التطبيق».'
+        : 'اتنشر، بس مش هيتثبت — هيبقى شورت كات.';
+      sec.appendChild(pwaNote);
+
       const note = document.createElement('p');
       note.className = 'publish-status';
       note.textContent = 'الصفحة بتاخد من ٣٠ ثانية لدقيقة لحد ما تشتغل. لو مفتحتش، استنى وجرّب تاني.';
@@ -4469,7 +4671,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         renderPublishedList();
         btn.textContent = 'اتنشر ✓';
         btn.disabled = true;
-        toast('اتنشر — اللينك جاهز');
+        toast(rec.pwa ? 'اتنشر — وبيتثبت على الموبايل' : 'اتنشر — بس شورت كات');
         statusDone('اتنشر');
       } catch (err) {
         const info = GH.describeError(err);
@@ -6444,10 +6646,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     try {
       const info = await W.health(workerOpts());
       workerVer = String((info && info.version) || '');
+      // السيرفر لازم يقول بالنص إنه بيقبل مرفقات — مش بنخمّن من رقم النسخة
+      return Boolean(info && info.attachments === true);
     } catch (e) {
       return true;   // لو الاتصال نفسه فشل، الرسالة العادية هتقول السبب
     }
-    return verAtLeast(workerVer, 1, 2);
   }
 
   function wireEvents() {

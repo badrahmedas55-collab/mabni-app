@@ -5,13 +5,13 @@
    ملحوظة: طلبات السيرفر (Cloudflare Worker) مش بتتخزّن ومش بتتعدّل.
 */
 
-const CACHE = 'mabni-shell-v1';
+const CACHE = 'mabni-shell-v2';
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -85,8 +85,8 @@ self.addEventListener('push', event => {
   const body = (data && data.body) || 'عندك حاجة جديدة في مبني.';
   const options = {
     body: body,
-    icon: './icons/icon-192.png',
-    badge: './icons/icon-192.png',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
     dir: 'rtl',
     lang: 'ar',
     tag: (data && data.tag) || 'mabni',
