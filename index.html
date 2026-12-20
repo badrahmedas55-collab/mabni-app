@@ -1555,6 +1555,17 @@ select.field {
 
 .att-file .att-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+
+  /* ===== الصوت ===== */
+  .mic-btn.rec { color: #d64545; animation: micPulse 1.1s ease-in-out infinite; }
+  @keyframes micPulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .mic-btn[disabled] { opacity: .5 }
+  .speak-btn {
+    margin-top: 6px; display: inline-flex; align-items: center; gap: 5px;
+    background: transparent; border: 1px solid rgba(127,127,127,.35); color: inherit;
+    border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; opacity: .75;
+  }
+  .speak-btn:active { opacity: 1; }
 </style>
 </head>
 <body>
@@ -1628,6 +1639,13 @@ select.field {
   <div id="attachBar" class="attach-bar hidden" aria-live="polite"></div>
 
   <form id="composerForm" class="composer-inner" autocomplete="off">
+    <button id="micBtn" type="button" class="attach-btn mic-btn" aria-label="سجّل بصوتك" title="سجّل بصوتك">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"></path>
+        <path d="M19 11a7 7 0 0 1-14 0"></path>
+        <path d="M12 18v3"></path>
+      </svg>
+    </button>
     <button id="attachBtn" type="button" class="attach-btn" aria-label="ارفع صورة أو ملف" title="ارفع صورة أو ملف">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21.4 11.05 12.3 20.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.9 1.9 0 0 1-2.6-2.6l8.5-8.5"></path>
@@ -1735,6 +1753,16 @@ select.field {
       <button id="restoreBtn" class="btn ghost" type="button">رجّع المحادثات</button>
     </div>
     <p id="workerStatus" class="publish-status"></p>
+
+    <h3 class="sheet-sub">الصوت</h3>
+    <label style="display:flex;align-items:center;gap:10px;margin:6px 0 4px">
+      <input id="voiceOutToggle" type="checkbox" style="width:18px;height:18px">
+      <span>مبني يقرا ردوده بصوت</span>
+    </label>
+    <p class="hint small" style="margin:0 0 10px">
+      بيستخدم صوت الجهاز العربي. لو الجهاز مفيهوش صوت عربي، الصوت هيطلع مش مصري.
+      التسجيل بالصوت محتاج سيرفر مبني متظبط.
+    </p>
 
     <div id="memoryBox" class="memory-box">
       <div class="memory-head">
@@ -2073,6 +2101,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     githubToken: '',
     model: C.MODEL,
     mode: 'normal',
+    voiceOut: false,
     onboarded: false
   };
 
@@ -2719,6 +2748,41 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   };
 
   /* ---------------- الأخطاء ---------------- */
+
+  /**
+   * POST /stt — بيبعت تسجيل ويرجّع النص.
+   */
+  W.stt = async function (opts) {
+    const url = base(opts.url);
+    if (!url) throw makeErr('no-worker');
+
+    let res;
+    try {
+      res = await fetch(url + '/stt', {
+        method: 'POST',
+        headers: { 'x-mabni-key': opts.key || '', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audio: opts.audio || '', mime: opts.mime || 'audio/wav' }),
+        signal: opts.signal
+      });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw makeErr('aborted');
+      throw makeErr('network', e && e.message);
+    }
+
+    if (res.status === 401) throw makeErr('bad-key');
+    if (res.status === 404) throw makeErr('worker-old');
+    if (res.status === 413) throw makeErr('too-big');
+
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+
+    if (!res.ok) {
+      if (data && data.error && data.error.message) throw makeErr(data.error.code || 'server-error', data.error.message);
+      throw makeErr('http', 'http-' + res.status);
+    }
+    if (!data || data.ok !== true) throw makeErr('bad-response');
+    return String(data.text == null ? '' : data.text);
+  };
 
   W.describeError = function (err) {
     const code = (err && err.code) || 'unknown';
@@ -5242,6 +5306,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       wrap.appendChild(imageCard(msg, prevArtifact));
     } else {
       fillModelContent(wrap, msg.text, prevArtifact);
+      if (String(msg.text == null ? '' : msg.text).trim()) {
+        const sp = document.createElement('button');
+        sp.type = 'button';
+        sp.className = 'speak-btn';
+        sp.setAttribute('aria-label', 'اقرا الرد بصوت');
+        sp.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M11 5 6 9H3v6h3l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg> اسمع';
+        sp.addEventListener('click', function () { Voice.speak(msg.text); });
+        wrap.appendChild(sp);
+      }
     }
     return wrap;
   }
@@ -6166,6 +6240,197 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     scrollToBottom(true);
   }
 
+  /* =========================================================
+     الصوت: تسجيل من الميكروفون (Whisper على السيرفر) + قراءة الردود
+     ========================================================= */
+
+  const Voice = (function () {
+    let recorder = null;
+    let chunks = [];
+    let micStream = null;
+    let recording = false;
+
+    function canRecord() {
+      return Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    }
+
+    function pickArabicVoice() {
+      if (!window.speechSynthesis) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      let best = null;
+      for (let i = 0; i < voices.length; i++) {
+        const lang = String(voices[i].lang || '').toLowerCase();
+        if (lang.indexOf('ar') !== 0) continue;
+        if (lang === 'ar-eg') return voices[i];
+        if (!best) best = voices[i];
+      }
+      return best;
+    }
+
+    function speak(text) {
+      const raw = String(text == null ? '' : text);
+      if (!raw.trim()) return;
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        toast('المتصفح ده مش بيدعم القراءة بالصوت');
+        return;
+      }
+      const clean = raw
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/`[^`]*`/g, ' ')
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[*_#>|]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return;
+      try { window.speechSynthesis.cancel(); } catch (e) { /* فاضي */ }
+      const u = new SpeechSynthesisUtterance(clean.slice(0, 3000));
+      const v = pickArabicVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'ar-EG'; }
+      u.rate = 1;
+      u.pitch = 1;
+      window.speechSynthesis.speak(u);
+    }
+
+    function stopSpeaking() {
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* فاضي */ }
+    }
+
+    // بنحوّل أي صيغة تسجيل لـWAV 16k مونو — أضمن صيغة للموديل
+    async function toWavBase64(blob) {
+      const buf = await blob.arrayBuffer();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx({ sampleRate: 16000 });
+      let audio;
+      try {
+        audio = await ctx.decodeAudioData(buf.slice(0));
+      } finally {
+        try { ctx.close(); } catch (e) { /* فاضي */ }
+      }
+      const ch = audio.getChannelData(0);
+      const n = ch.length;
+      const out = new ArrayBuffer(44 + n * 2);
+      const dv = new DataView(out);
+      function str(off, t) { for (let i = 0; i < t.length; i++) dv.setUint8(off + i, t.charCodeAt(i)); }
+      str(0, 'RIFF');
+      dv.setUint32(4, 36 + n * 2, true);
+      str(8, 'WAVE');
+      str(12, 'fmt ');
+      dv.setUint32(16, 16, true);
+      dv.setUint16(20, 1, true);
+      dv.setUint16(22, 1, true);
+      dv.setUint32(24, audio.sampleRate, true);
+      dv.setUint32(28, audio.sampleRate * 2, true);
+      dv.setUint16(32, 2, true);
+      dv.setUint16(34, 16, true);
+      str(36, 'data');
+      dv.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        const v = Math.max(-1, Math.min(1, ch[i]));
+        dv.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      }
+      const bytes = new Uint8Array(out);
+      let bin = '';
+      const STEP = 0x8000;
+      for (let i = 0; i < bytes.length; i += STEP) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + STEP));
+      }
+      return btoa(bin);
+    }
+
+    function micState(on, busy) {
+      const btn = $('micBtn');
+      if (!btn) return;
+      btn.classList.toggle('rec', Boolean(on));
+      btn.disabled = Boolean(busy);
+      btn.setAttribute('aria-label', on ? 'وقّف التسجيل' : 'سجّل بصوتك');
+    }
+
+    async function start() {
+      if (!canRecord()) { toast('المتصفح ده مش بيسجّل صوت'); return; }
+      if (!useWorker()) { toast('الصوت محتاج عنوان السيرفر والسر في الإعدادات'); return; }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+        });
+      } catch (e) {
+        toast('مش قادر أوصل للميكروفون — اسمح للموقع يستخدمه');
+        return;
+      }
+      chunks = [];
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      let mime = '';
+      for (let i = 0; i < types.length; i++) {
+        if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(types[i])) { mime = types[i]; break; }
+      }
+      try {
+        recorder = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream);
+      } catch (e) {
+        toast('مش قادر أبدأ التسجيل');
+        return;
+      }
+      recorder.addEventListener('dataavailable', function (ev) {
+        if (ev.data && ev.data.size) chunks.push(ev.data);
+      });
+      recorder.addEventListener('stop', onStop);
+      try { recorder.start(); } catch (e) { toast('مش قادر أبدأ التسجيل'); return; }
+      recording = true;
+      micState(true, false);
+      toast('بسجّل… دوس تاني عشان أبعته');
+    }
+
+    function stop() {
+      if (!recording || !recorder) return;
+      recording = false;
+      micState(false, true);
+      try { recorder.stop(); } catch (e) { micState(false, false); }
+    }
+
+    async function onStop() {
+      const stream = micStream;
+      micStream = null;
+      if (stream) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* فاضي */ }
+      }
+      const blob = new Blob(chunks, { type: (chunks[0] && chunks[0].type) || 'audio/webm' });
+      chunks = [];
+      if (!blob.size || blob.size < 1200) {
+        toast('التسجيل قصير جدًا — جرّب تاني');
+        micState(false, false);
+        return;
+      }
+      try {
+        const audio = await toWavBase64(blob);
+        const text = await W.stt({
+          url: state.settings.workerUrl,
+          key: state.settings.workerKey,
+          audio: audio
+        });
+        const clean = String(text || '').trim();
+        if (!clean) { toast('مسمعتش كلام واضح — جرّب تاني'); return; }
+        const input = $('composerInput');
+        input.value = clean;
+        input.dispatchEvent(new Event('input'));
+        toast('اتكتب: ' + clean.slice(0, 50));
+        await sendMessage();
+      } catch (err) {
+        const code = err && err.code;
+        if (code === 'worker-old') toast('السيرفر قديم — نزّل نسخة الوركر الجديدة');
+        else if (code === 'too-big') toast('التسجيل طويل — سجّل أقل من دقيقة');
+        else if (code === 'bad-key') toast('السر بتاع السيرفر غلط');
+        else toast('مش عارف أفرّغ التسجيل دلوقتي');
+      } finally {
+        micState(false, false);
+      }
+    }
+
+    return {
+      speak: speak,
+      stopSpeaking: stopSpeaking,
+      toggle: function () { if (recording) stop(); else start(); },
+      isRecording: function () { return recording; }
+    };
+  })();
+
   async function sendMessage() {
     const input = $('composerInput');
     const text = input.value.trim();
@@ -6224,6 +6489,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     } else {
       state.lastKind = 'chat';
       await startTurn(msg, atts);
+      if (state.settings.voiceOut) {
+        const list = (state.current && state.current.messages) || [];
+        const last = list[list.length - 1];
+        if (last && last.role !== 'user' && !last.image && String(last.text || '').trim()) {
+          Voice.speak(last.text);
+        }
+      }
     }
   }
 
@@ -6540,6 +6812,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if ($('imageRoute')) $('imageRoute').value = state.settings.imageRoute || C.IMAGE_ROUTE || 'pollinations';
     if ($('workerUrl')) $('workerUrl').value = state.settings.workerUrl || '';
     if ($('workerKey')) $('workerKey').value = state.settings.workerKey || '';
+    if ($('voiceOutToggle')) $('voiceOutToggle').checked = Boolean(state.settings.voiceOut);
     updateHeader();
     updateKeyBanner();
     setMode(state.settings.mode || 'normal');
@@ -6591,7 +6864,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     const workerKey = $('workerKey') ? $('workerKey').value.trim() : '';
     state.settings = S.saveSettings({
       apiKey: key, githubToken: ghToken,
-      imageRoute: imageRoute, workerUrl: workerUrl, workerKey: workerKey
+      imageRoute: imageRoute, workerUrl: workerUrl, workerKey: workerKey,
+      voiceOut: $('voiceOutToggle') ? $('voiceOutToggle').checked : Boolean(state.settings.voiceOut)
     });
     applySettingsToUI();
     closeSheets();
@@ -6763,6 +7037,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       this.textContent = show ? 'إخفاء' : 'إظهار';
     });
     if ($('testWorkerBtn')) $('testWorkerBtn').addEventListener('click', testWorker);
+    if ($('micBtn')) $('micBtn').addEventListener('click', function () { Voice.toggle(); });
+    if ($('voiceOutToggle')) $('voiceOutToggle').addEventListener('change', function () {
+      state.settings = S.saveSettings({ voiceOut: $('voiceOutToggle').checked });
+      if (!state.settings.voiceOut) Voice.stopSpeaking();
+    });
     if ($('restoreBtn')) $('restoreBtn').addEventListener('click', restoreConversations);
     if ($('memoryAddBtn')) $('memoryAddBtn').addEventListener('click', addMemory);
     if ($('memoryClearBtn')) $('memoryClearBtn').addEventListener('click', clearAllMemory);
