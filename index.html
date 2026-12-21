@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221132814">
+<meta name="mabni-build" content="20261221134125">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -6102,14 +6102,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     onStatus('بنشر…');
     var out;
     try {
-      out = await wpost('/publish', { html: html, name: plan.name, confirm: plan.confirm });
+      out = await wpost('/publish', { repo: plan.repo, html: html, name: plan.name, confirm: plan.confirm });
     } catch (e) {
       if (e.code !== 'changed') throw e;
       // الملف اتغير قبل النشر: بنجهّز خطة جديدة ونعيد النداء مرة واحدة بس
       onStatus('الملف اتغير قبل النشر — هنشر النسخة الأخيرة تاني.');
       delete planCache[plan.key];
       plan = await GH.planPublish(opts);
-      out = await wpost('/publish', { html: html, name: plan.name, confirm: plan.confirm });
+      out = await wpost('/publish', { repo: plan.repo, html: html, name: plan.name, confirm: plan.confirm });
     }
     delete planCache[plan.key];
     return {
@@ -6137,12 +6137,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     onProgress({ message: 'بنشر ' + files.length + ' ملف…' });
     var out;
     try {
-      out = await wpost('/publish', { files: files, name: name, confirm: plan.confirm });
+      out = await wpost('/publish', { repo: plan.repo, files: files, name: name, confirm: plan.confirm });
     } catch (e) {
       if (e.code !== 'changed') throw e;
       onProgress({ message: 'الملف اتغير قبل النشر — هنشر النسخة الأخيرة تاني.' });
       plan = await wpost('/publish/plan', { files: files, name: name });
-      out = await wpost('/publish', { files: files, name: name, confirm: plan.confirm });
+      out = await wpost('/publish', { repo: plan.repo, files: files, name: name, confirm: plan.confirm });
     }
     if (opts.onRepo) opts.onRepo({ repo: out.repo || plan.repo });
     return {
