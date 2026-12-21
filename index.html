@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221135711">
+<meta name="mabni-build" content="20261221135845">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -2995,6 +2995,30 @@ body { background: #000; }
 .md .katex { direction: ltr; unicode-bidi: isolate; }
 .md .katex-display { direction: ltr; margin: 8px 0; text-align: center; }
 .md .katex-display > .katex { text-align: center; }
+
+/* ---------- السجل ---------- */
+.log-filters { display: flex; gap: 8px; margin: 0 0 12px; }
+.log-chip {
+  flex: 1; min-height: 38px; border-radius: 12px; border: 1px solid #262626;
+  background: #141414; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600;
+}
+.log-chip.on { background: var(--accent); color: #08221c; border-color: transparent; }
+.log-list { list-style: none; margin: 0; padding: 0; }
+.log-day { margin-bottom: 16px; }
+.log-day-title { font-size: 12.5px; color: var(--muted-2); margin: 0 2px 8px; font-weight: 700; }
+.log-rows { list-style: none; margin: 0; padding: 0; }
+.log-row {
+  display: flex; align-items: center; gap: 10px;
+  background: #141414; border: 1px solid #212121; border-radius: 14px;
+  padding: 11px 12px; margin-bottom: 8px;
+}
+.log-ic { width: 30px; height: 30px; border-radius: 10px; background: #1d1d1d; color: var(--accent);
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; }
+.log-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.log-title { font-size: 14px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-detail { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-time { font-size: 12px; color: var(--muted-2); flex: 0 0 auto; direction: ltr; }
+.log-empty { font-size: 13px; color: var(--muted); padding: 14px 4px; text-align: center; }
 </style>
 </head>
 <body>
@@ -3201,6 +3225,19 @@ body { background: #000; }
     </div>
 
     <div class="set-block">
+      <div class="set-block-title">السجل</div>
+      <div class="set-card">
+        <button id="logRow" class="set-item" type="button">
+          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5h15M4.5 12h15M4.5 16.5h9"></path></svg></span>
+          <span class="set-label">السجل</span>
+          <span class="set-value">كل اللي مبني عمله</span>
+          <span class="set-chev">›</span>
+        </button>
+      </div>
+      <p class="set-note">كل بحث أو بناء أو نشر عملهم مبني، بالوقت.</p>
+    </div>
+
+    <div class="set-block">
       <div class="set-block-title">المهام المجدولة</div>
       <div class="set-card">
         <button id="tasksRow" class="set-item" type="button">
@@ -3322,6 +3359,23 @@ body { background: #000; }
     </div>
   </div>
 </div>
+<div id="logSheet" class="sheet-backdrop hidden">
+  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="السجل">
+    <div class="sheet-head set-head">
+      <button id="logClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
+      <span class="set-head-title">السجل</span>
+    </div>
+    <div class="set-block">
+      <div id="logFilters" class="log-filters">
+        <button class="log-chip on" type="button" data-days="1" aria-pressed="true">النهاردة</button>
+        <button class="log-chip" type="button" data-days="7" aria-pressed="false">٧ أيام</button>
+        <button class="log-chip" type="button" data-days="30" aria-pressed="false">٣٠ يوم</button>
+      </div>
+      <ul id="logList" class="log-list"><li class="log-empty">بجيب السجل…</li></ul>
+    </div>
+  </div>
+</div>
+
 <div id="modelSheet" class="sheet-backdrop hidden model-sheet">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modelTitle">
     <div class="sheet-head">
@@ -10433,6 +10487,157 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   // بنبدأ التحميل بدري أول ما نشوف رياضة في أي رد
   window.MabniMath = { render: render, load: load, plain: plain };
+})();
+</script>
+<script>
+/* ===== صفحة السجل: كل حاجة مبني عملها ===== */
+(function () {
+  var days = 1;
+  var loading = false;
+
+  function base() {
+    var c = (window.MABNI && window.MABNI.CONFIG) || {};
+    return String(c.WORKER_URL || '').replace(/\/+$/, '');
+  }
+
+  var ICONS = {
+    search: '<circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path>',
+    page: '<path d="M7 3.5h6.5L18 8v12.5H7z"></path><path d="M13.5 3.5V8H18"></path><path d="M9.5 12.5h6M9.5 15.5h4"></path>',
+    build: '<path d="M14.5 3.5l6 6-3 3-6-6z"></path><path d="M11.5 6.5L4 14v6h6l7.5-7.5"></path>',
+    publish: '<path d="M12 16V4.5m-3.5 3.5L12 4.5l3.5 3.5"></path><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"></path>',
+    task: '<circle cx="12" cy="12" r="8"></circle><path d="M8.5 12.2l2.4 2.3 4.6-4.6"></path>'
+  };
+  var LABEL = { search: 'بحث', page: 'قراءة صفحة', build: 'بناء', publish: 'نشر', task: 'مهمة' };
+
+  function icon(kind) {
+    var d = ICONS[kind] || ICONS.task;
+    return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  }
+
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function dayLabel(ts) {
+    var d = new Date(ts);
+    var today = new Date();
+    var yest = new Date(Date.now() - 86400000);
+    if (dayKey(ts) === dayKey(today)) return 'النهاردة';
+    if (dayKey(ts) === dayKey(yest)) return 'إمبارح';
+    try {
+      return d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    } catch (e) { return d.toLocaleDateString(); }
+  }
+
+  function timeText(ts) {
+    try {
+      return new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      var d = new Date(ts);
+      return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function renderEmpty(text) {
+    var list = document.getElementById('logList');
+    if (list) list.innerHTML = '<li class="log-empty">' + esc(text) + '</li>';
+  }
+
+  function render(items) {
+    var list = document.getElementById('logList');
+    if (!list) return;
+    if (!items || !items.length) {
+      renderEmpty('مفيش حركات في المدة دي.');
+      return;
+    }
+    var groups = [];
+    var map = {};
+    items.forEach(function (it) {
+      var k = dayKey(it.created_at || Date.now());
+      if (!map[k]) { map[k] = { key: k, ts: it.created_at, items: [] }; groups.push(map[k]); }
+      map[k].items.push(it);
+    });
+    var html = '';
+    groups.forEach(function (g) {
+      html += '<li class="log-day"><div class="log-day-title">' + esc(dayLabel(g.ts)) + '</div><ul class="log-rows">';
+      g.items.forEach(function (it) {
+        var kind = it.kind || 'task';
+        html += '<li class="log-row">' +
+          '<span class="log-ic">' + icon(kind) + '</span>' +
+          '<span class="log-main"><span class="log-title">' + esc(it.title || LABEL[kind] || 'حركة') + '</span>' +
+          (it.detail ? '<span class="log-detail">' + esc(it.detail) + '</span>' : '') +
+          '</span>' +
+          '<span class="log-time">' + esc(timeText(it.created_at)) + '</span>' +
+          '</li>';
+      });
+      html += '</ul></li>';
+    });
+    list.innerHTML = html;
+  }
+
+  function load() {
+    if (loading) return;
+    loading = true;
+    renderEmpty('بجيب السجل…');
+    var url = base() + '/activity?days=' + days;
+    fetch(url, { headers: { accept: 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http-' + r.status);
+        return r.json();
+      })
+      .then(function (j) {
+        render((j && j.items) || []);
+      })
+      .catch(function () {
+        renderEmpty('مش قادر أجيب السجل دلوقتي — جرّب تاني.');
+      })
+      .then(function () { loading = false; });
+  }
+
+  function setDays(n) {
+    days = n;
+    var chips = document.querySelectorAll('#logFilters .log-chip');
+    for (var i = 0; i < chips.length; i++) {
+      var on = Number(chips[i].getAttribute('data-days')) === n;
+      chips[i].classList.toggle('on', on);
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    load();
+  }
+
+  function open() {
+    var sheet = document.getElementById('logSheet');
+    if (!sheet) return;
+    sheet.classList.remove('hidden');
+    load();
+  }
+
+  function close() {
+    var sheet = document.getElementById('logSheet');
+    if (sheet) sheet.classList.add('hidden');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var row = document.getElementById('logRow');
+    var sheet = document.getElementById('logSheet');
+    var closeBtn = document.getElementById('logClose');
+    if (row) row.addEventListener('click', open);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+    var chips = document.querySelectorAll('#logFilters .log-chip');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].addEventListener('click', function () { setDays(Number(this.getAttribute('data-days'))); });
+    }
+  });
+
+  window.MabniLog = { open: open, load: load, setDays: setDays };
 })();
 </script>
 </body>
