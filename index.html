@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221134921">
+<meta name="mabni-build" content="20261221135547">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -7462,6 +7462,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       d.innerHTML = renderMarkdown(tail.trim());
       container.appendChild(d);
     }
+
+    // رياضة: $...$ و $$...$$ تتعرض ككسر وأس، مش LaTeX خام
+    if (window.MabniMath) {
+      try { window.MabniMath.render(container); } catch (e) { /* مش أساسي */ }
+    }
   }
 
   function messageElement(msg, prevArtifact) {
@@ -10291,6 +10296,138 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
   }
   render();
+})();
+</script>
+<script>
+/* ===== عرض الرياضة: KaTeX لو اتحمّل، وإلا تحويل بسيط لرموز مفهومة ===== */
+(function () {
+  var KATEX_CSS = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css';
+  var KATEX_JS = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js';
+  var AUTO_JS = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js';
+
+  var state = { loading: null, ready: false, failed: false };
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function load() {
+    if (state.ready) return Promise.resolve(true);
+    if (state.loading) return state.loading;
+    state.loading = new Promise(function (resolve) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = KATEX_CSS;
+      document.head.appendChild(link);
+      loadScript(KATEX_JS)
+        .then(function () { return loadScript(AUTO_JS); })
+        .then(function () {
+          state.ready = !!(window.katex && window.renderMathInElement);
+          if (!state.ready) state.failed = true;
+          resolve(state.ready);
+        })
+        .catch(function () {
+          state.failed = true;
+          resolve(false);
+        });
+    });
+    return state.loading;
+  }
+
+  var DELIMS = [
+    { left: '$$', right: '$$', display: true },
+    { left: '\\[', right: '\\]', display: true },
+    { left: '$', right: '$', display: false },
+    { left: '\\(', right: '\\)', display: false }
+  ];
+
+  function hasMath(text) {
+    return /\$[^$\n]+\$|\\\(|\\\[/.test(text || '');
+  }
+
+  /* تحويل احتياطي لما المكتبة متتحمّلش: رموز مفهومة بدل الشرطات */
+  var SYMBOLS = [
+    [/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)'],
+    [/\\dfrac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)'],
+    [/\\sqrt\s*\{([^{}]*)\}/g, '√($1)'],
+    [/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g, '√[$1]($2)'],
+    [/\\times/g, '×'], [/\\cdot/g, '·'], [/\\div/g, '÷'],
+    [/\\neq|\\ne/g, '≠'], [/\\leq|\\le/g, '≤'], [/\\geq|\\ge/g, '≥'],
+    [/\\approx/g, '≈'], [/\\equiv/g, '≡'], [/\\pm/g, '±'],
+    [/\\infty/g, '∞'], [/\\sum/g, 'Σ'], [/\\int/g, '∫'],
+    [/\\pi/g, 'π'], [/\\theta/g, 'θ'], [/\\alpha/g, 'α'], [/\\beta/g, 'β'],
+    [/\\gamma/g, 'γ'], [/\\lambda/g, 'λ'], [/\\mu/g, 'μ'], [/\\Delta/g, 'Δ'],
+    [/\\left|\\right/g, ''], [/\\,|\\;|\\!|\\quad|\\qquad/g, ' '],
+    [/\\text\s*\{([^{}]*)\}/g, '$1'],
+    [/\\mathrm\s*\{([^{}]*)\}/g, '$1'],
+    [/\\[a-zA-Z]+/g, '']
+  ];
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', 'n': 'ⁿ', '+': '⁺', '-': '⁻' };
+  var SUB = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', 'n': 'ₙ', 'x': 'ₓ' };
+
+  function plain(src) {
+    var s = String(src);
+    for (var i = 0; i < SYMBOLS.length; i++) s = s.replace(SYMBOLS[i][0], SYMBOLS[i][1]);
+    s = s.replace(/\^\{?([0-9n+\-]{1,3})\}?/g, function (_, p) {
+      return p.split('').map(function (c) { return SUP[c] || c; }).join('');
+    });
+    s = s.replace(/_\{?([0-9nx]{1,3})\}?/g, function (_, p) {
+      return p.split('').map(function (c) { return SUB[c] || c; }).join('');
+    });
+    s = s.replace(/[{}]/g, '').replace(/\s{2,}/g, ' ');
+    return s.trim();
+  }
+
+  function fallback(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      var p = n.parentNode;
+      if (!p) continue;
+      var tag = (p.tagName || '').toLowerCase();
+      if (tag === 'code' || tag === 'pre' || tag === 'script' || tag === 'style') continue;
+      if (hasMath(n.nodeValue)) nodes.push(n);
+    }
+    nodes.forEach(function (node) {
+      var txt = node.nodeValue;
+      var out = txt
+        .replace(/\$\$([\s\S]+?)\$\$/g, function (_, body) { return '\n' + plain(body) + '\n'; })
+        .replace(/\$([^$\n]+?)\$/g, function (_, body) { return plain(body); })
+        .replace(/\\\[([\s\S]+?)\\\]/g, function (_, body) { return '\n' + plain(body) + '\n'; })
+        .replace(/\\\(([\s\S]+?)\\\)/g, function (_, body) { return plain(body); });
+      if (out !== txt) node.nodeValue = out;
+    });
+  }
+
+  function render(root) {
+    if (!root) return;
+    if (!hasMath(root.textContent)) return;
+    load().then(function (ok) {
+      if (ok) {
+        try {
+          window.renderMathInElement(root, {
+            delimiters: DELIMS,
+            throwOnError: false,
+            ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option'],
+            ignoredClasses: ['katex', 'frame-wrap', 'artifact-body']
+          });
+          return;
+        } catch (e) { /* بنكمل بالتحويل البسيط */ }
+      }
+      fallback(root);
+    });
+  }
+
+  // بنبدأ التحميل بدري أول ما نشوف رياضة في أي رد
+  window.MabniMath = { render: render, load: load, plain: plain };
 })();
 </script>
 </body>
