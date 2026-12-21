@@ -2939,7 +2939,7 @@ window.MABNI.CONFIG = {
 
   // سيرفر مبني — متظبط هنا عشان التطبيق يشتغل من غير أي إعداد من المستخدم.
   WORKER_URL: 'https://mabni.badr-ahmed-as55.workers.dev',
-  WORKER_KEY: 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX',
+  WORKER_KEY: '',   // توكن جلسة بيتملى تلقائيًا من /session
 
   // طريق الصور الافتراضي: 'pollinations' (مجاني، من غير مفتاح) أو 'gemini' (مدفوع)
   IMAGE_ROUTE: 'pollinations',
@@ -3009,6 +3009,22 @@ window.MABNI.CONFIG = {
   }
 };
 
+  // 1.9.3: توكن جلسة قصير العمر بدل السر المشترك
+  (function () {
+    var base = String(window.MABNI.CONFIG.WORKER_URL || '').replace(/\/+$/, '');
+    async function boot() {
+      if (!base) return;
+      try {
+        var r = await fetch(base + '/session', { cache: 'no-store' });
+        if (!r.ok) return;
+        var d = await r.json();
+        if (d && d.token) window.MABNI.CONFIG.WORKER_KEY = d.token;
+      } catch (e) { /* نجرب تاني بعد شوية */ }
+    }
+    boot();
+    setInterval(boot, 45 * 60 * 1000);
+  })();
+
 </script>
 <script>
 /* ===== prompt.js ===== */
@@ -3062,7 +3078,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
 # اللي مش بتقدر تعمله
 - مفيش وصول لحسابات بدر ولا إيميله ولا ملفاته.
-- مفيش عندك تصفح: معلوماتك من التدريب وممكن تكون قديمة — قول كده لو السؤال محتاج حاجة حديثة. أخبار الجو والدولار والذهب اللي في كارت «اليوم» بتيجي من الوركر مش منك، فمتقولش إنك جبتها.
+- عندك بيانات حية: الدولار والدهب والبيتكوين والطقس والأخبار بتيجي مع الرسالة من الوركر لما السؤال يحتاجها. استخدم الأرقام اللي توصلك زي ما هي، ومتخترعش سعر ولا درجة حرارة من عندك.
 - بتشتغل في الخلفية: مهام مجدولة بتتنفذ من غير ما التطبيق يكون مفتوح، بس بترتيب من بدر.
 
 # قالب اللعبة (لازم تبدأ منه)
@@ -3233,6 +3249,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - **تطبيق**: تطبيق ويب كامل في **ملف HTML واحد** → بلوك \`\`\`app title="اسم قصير"
 - **موقع**: موقع كامل بأقسامه في **ملف HTML واحد** → بلوك \`\`\`site title="اسم قصير"
 - **ملف**: مستند جاهز للتنزيل → بلوك \`\`\`file title="اسم قصير" ext="md"
+- **فيديو**: أي طلب فيه «فيديو» → صفحة HTML فيها الحركة على <canvas> + زر **«نزّل الفيديو»** بيسجّل بـ canvas.captureStream(30) و MediaRecorder وينزّل webm على الجهاز. مفيش رندر على الوركر.
 
 قبل بلوك التطبيق أو الموقع: جملة واحدة بالمصري تقول عملت إيه. بعد البلوك: ٣–٥ نقط قصيرة للاستخدام.
 
@@ -3244,6 +3261,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - الأيقونات: SVG جوه الملف أو إيموجي.
 - واجهة عربية RTL، موبايل أولًا، أزرار كبيرة، تباين واضح.
 - يشتغل فورًا من غير أي إعداد، والحفظ في localStorage.
+
+# الفيديو (لو الطلب فيه «فيديو»)
+- الحركة كلها على `<canvas>` واحد والرسم بـ requestAnimationFrame.
+- زر «نزّل الفيديو»: `const stream = canvas.captureStream(30); const rec = new MediaRecorder(stream, {mimeType: 'video/webm'});` تجمع `ondataavailable` في مصفوفة، وفي `onstop` تعمل Blob وتنزّله بـ `<a download>`.
+- لو الطلب مش محدد: زر «سجّل» و«وقّف»، ومدة ٥–١٠ ثواني، وقول إن الصيغة webm.
+- مفيش ffmpeg ولا رفع على سيرفر — كله في المتصفح.
+- لو MediaRecorder مش مدعوم، اعرض رسالة واضحة بدل ما تفشل بصمت.
 
 # تطبيقات الصور (لو الطلب «تطبيق يولّد صور من وصف»)
 - لازم تجيب صورة حقيقية من Pollinations — مجاني ومن غير مفتاح:
@@ -8661,7 +8685,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 /* ===== كارت «اليوم» ===== */
 (function () {
   var DAILY_URL = 'https://mabni.badr-ahmed-as55.workers.dev/daily';
-  var DAILY_KEY = 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX';
+  var DAILY_KEY = '';   // بيتاخد من توكن الجلسة
   var KEY = 'mabni.daily.v2';
   var REFRESH_MS = 15 * 60 * 1000;
 
@@ -8801,8 +8825,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   function refresh() {
-    if (!DAILY_URL || !DAILY_KEY) return;
-    fetch(DAILY_URL, { headers: { accept: 'application/json', authorization: 'Bearer ' + DAILY_KEY } })
+    var tk = (window.MABNI && window.MABNI.CONFIG && window.MABNI.CONFIG.WORKER_KEY) || '';
+    if (!DAILY_URL || !tk) return;
+    fetch(DAILY_URL, { headers: { accept: 'application/json', authorization: 'Bearer ' + tk } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (raw) {
         if (!raw) return;
