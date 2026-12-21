@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221154240">
+<meta name="mabni-build" content="20261221161246">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3655,6 +3655,23 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   pointer-events: none;
 }
 
+/* زرار الإشعارات لما Web Push مش متاح (غلاف أندرويد أو تاب موبايل من غير تثبيت) */
+#pushBtn.is-off,
+#pushBtn[disabled],
+.push-row .btn.is-off,
+.push-row .btn[disabled] {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+.push-gate {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #9a9a9a;
+}
+
 /* ===========================================================
    ١٤) بلوك الكود: من الشمال لليمين، مونو، أغمق، بحدود، سكرول أفقي
    =========================================================== */
@@ -3944,6 +3961,7 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
           <span class="set-chev">›</span>
         </button>
       </div>
+      <p id="pushGate" class="push-gate hidden" role="note">الإشعارات بتشتغل من نسخة التطبيق اللي على الشاشة الرئيسية — افتحها من الأيقونة</p>
       <p id="pushHint" class="set-note">ضيف مبني على الشاشة الرئيسية من كروم، وافتحه من الأيقونة، وشغّل الإشعارات من هنا.</p>
       <p id="pushState" role="status" class="push-state off set-note"><span class="dot"></span><span id="pushStateText">لسه مشغّلتش الإشعارات.</span></p>
     </div>
@@ -5884,6 +5902,41 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       $('pushBtn').textContent = active ? 'اقفل الإشعارات' : 'شغّل الإشعارات';
       $('pushTestBtn').classList.toggle('hidden', !active);
     }
+    if (gateReason()) $('pushState').classList.add('hidden');
+  }
+
+  function standalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+
+  function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  }
+
+  // الإشعارات محتاجة Web Push حقيقي: مفيش PushManager جوه غلاف أندرويد (WebView)،
+  // وعلى الموبايل لازم التطبيق يكون مفتوح من الأيقونة (standalone) عشان الاشتراك يوصل.
+  // على الديسكتوب بنسيب الزرار شغال زي ما هو.
+  function gateReason() {
+    if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) return 'no-push';
+    if (isMobileDevice() && !standalone()) return 'not-standalone';
+    return '';
+  }
+
+  function applyGate() {
+    const blocked = Boolean(gateReason());
+    const btn = $('pushBtn');
+    const gate = $('pushGate');
+    const state = $('pushState');
+    if (btn) {
+      btn.disabled = blocked;
+      btn.classList.toggle('is-off', blocked);
+      if (blocked) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+    }
+    if (gate) gate.classList.toggle('hidden', !blocked);
+    if (state) state.classList.toggle('hidden', blocked);
+    const hint = $('pushHint');
+    if (hint) hint.classList.toggle('hidden', blocked);
+    return !blocked;
   }
 
   function originOf(s) {
@@ -5976,6 +6029,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   async function toggle() {
     if (busy) return;
+    if (!applyGate()) return;
     const problem = supported();
     if (problem) return display('warn', problem, false);
     const s = S.getSettings();
@@ -6042,8 +6096,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     finally { busy = $('pushTestBtn').disabled = $('pushBtn').disabled = false; }
   }
 
-  window.MABNI.Push = { refresh, wire() {
-    $('pushBtn').addEventListener('click', toggle);
+  window.MABNI.Push = { refresh, applyGate, wire() {
+    applyGate();
+    $('pushBtn').addEventListener('click', function (event) {
+      if (!applyGate()) { event.preventDefault(); return; }
+      toggle();
+    });
     $('pushTestBtn').addEventListener('click', test);
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', event => {
       if (event.source === navigator.serviceWorker.controller && event.data?.type === 'mabni-push') {
