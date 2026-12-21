@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221140553">
+<meta name="mabni-build" content="20261221140655">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3042,6 +3042,12 @@ body { background: #000; }
 .pool-draft { width: 100%; min-height: 96px; border-radius: 12px; border: 1px solid #262626; background: #141414; color: #fff; font: inherit; font-size: 14px; padding: 10px 12px; }
 .hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 label.btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+/* فورم المصاريف: سطر للنص وسطر للمبلغ والزرار */
+.money-form { flex-wrap: wrap; }
+.money-form input { min-width: 0; }
+.money-form input[type="text"] { flex: 1 1 100%; }
+.money-form input.small { flex: 1 1 auto; }
+.money-form .btn { flex: 0 0 auto; }
 </style>
 </head>
 <body>
