@@ -835,7 +835,7 @@ code, pre, .mono {
 
 .app-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   padding: 11px 13px;
   border-bottom: 1px solid var(--line-soft);
@@ -847,7 +847,6 @@ code, pre, .mono {
   border-radius: 50%;
   background: var(--accent);
   flex: 0 0 auto;
-  margin-top: 7px;
 }
 
 .app-head strong {
@@ -855,10 +854,9 @@ code, pre, .mono {
   min-width: 0;
   font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.5;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-head .tag {
@@ -1719,203 +1717,34 @@ select.field {
 .attach-choice .ac-tx strong { font-size: 14px; font-weight: 600; }
 .attach-choice .ac-tx small { font-size: 11.5px; color: var(--muted-2); }
 
-/* ---------- شاشة الإعدادات (نمط iOS/أندرويد) ---------- */
+/* ---------- شاشة الإعدادات ---------- */
 
-.set-sheet {
-  background: var(--bg);
-  padding: 4px 14px calc(28px + env(safe-area-inset-bottom));
-}
-
-.set-sheet .sheet-head {
-  margin-bottom: 4px;
-  padding: 6px 2px 0;
-  gap: 4px;
-}
-
-.set-sheet .sheet-head h2 { font-size: 18px; font-weight: 700; }
-
-.head-save {
+.sheet-head .btn.small {
   flex: 0 0 auto;
-  background: transparent;
-  border: 0;
-  color: var(--accent);
-  font-size: 15px;
-  font-weight: 700;
-  padding: 8px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.16s var(--ease);
-}
-
-.head-save:hover { background: var(--accent-soft); }
-.set-sheet .sheet-head .icon-btn { color: var(--muted-2); }
-
-/* مجموعة */
-.set-block { margin-top: 28px; }
-
-.set-block-title {
+  margin-inline-end: 6px;
+  min-height: 32px;
+  padding: 0 15px;
+  border-radius: 999px;
   font-size: 12.5px;
-  font-weight: 500;
-  color: var(--muted-2);
-  padding: 0 8px 10px;
-  letter-spacing: 0.1px;
 }
 
-.set-card {
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: 14px;
-  overflow: hidden;
-}
+.sheet-head .icon-btn { color: var(--muted-2); }
 
-/* صف */
-.set-item {
-  position: relative;
+.set-group { padding: 12px 0 4px; }
+.set-group + .set-group { border-top: 1px solid var(--line-soft); margin-top: 8px; }
+.set-group > .field-label:first-child { margin-top: 2px; }
+
+.set-row {
   display: flex;
   align-items: center;
-  gap: 13px;
-  width: 100%;
-  min-height: 58px;
-  padding: 14px 16px;
-  background: transparent;
-  border: 0;
-  color: var(--text);
-  font-size: 15.5px;
-  text-align: start;
-  cursor: default;
-  transition: background 0.14s var(--ease);
-}
-
-button.set-item, label.set-item { cursor: pointer; }
-button.set-item:hover, label.set-item:hover, .set-item:active { background: var(--surface-2); }
-
-.set-ic {
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  background: var(--surface-2);
-  color: var(--muted);
-}
-
-.set-ic svg { display: block; }
-
-.set-label {
-  flex: 1;
-  min-width: 0;
-  font-size: 15.5px;
-  font-weight: 500;
-  line-height: 1.55;
-  color: var(--text);
-}
-
-.set-value {
-  flex: 0 0 auto;
-  max-width: 46%;
-  font-size: 14px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.set-chev {
-  flex: 0 0 auto;
-  font-size: 19px;
-  line-height: 1;
-  color: var(--muted-2);
-  margin-inline-start: 2px;
-}
-
-/* فواصل رفيعة بين الصفوف، بتبدأ بعد الأيقونة */
-.set-card > * + *::before,
-.set-card > ul > li + li::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  inset-inline: 57px 0;
-  height: 1px;
-  background: var(--line-soft);
-}
-
-.set-card > ul > li + li { position: relative; }
-
-/* إجراء نصي جوه الصف */
-.set-action {
-  flex: 0 0 auto;
-  background: transparent;
-  border: 0;
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 600;
-  padding: 6px 2px;
-  cursor: pointer;
-  transition: opacity 0.16s var(--ease);
-}
-
-.set-action:hover { opacity: 0.8; }
-.set-action[disabled] { opacity: 0.4; pointer-events: none; }
-
-/* إدخال جوه صف */
-input.set-input {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  outline: none;
-  font-size: 14px;
-  color: var(--text);
-  padding: 0;
-  width: auto;
-}
-
-.set-input::placeholder { color: var(--muted-2); }
-input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
-
-.set-select {
-  flex: 0 0 auto;
-  max-width: 62%;
-  background: transparent;
-  border: 0;
-  outline: none;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: end;
+  gap: 12px;
   padding: 4px 0;
+  cursor: pointer;
 }
 
-.set-select option { background: var(--surface); color: var(--text); }
-
-/* صف خطر */
-.set-item.danger .set-label { color: var(--err); }
-.set-item.danger .set-ic { background: rgba(230, 162, 162, 0.1); color: var(--err); }
-.set-item.danger:hover { background: rgba(230, 162, 162, 0.06); }
-.set-item.danger[disabled] { opacity: 0.45; pointer-events: none; }
-
-/* ملاحظة تحت المجموعة */
-.set-note {
-  margin: 0;
-  padding: 9px 8px 0;
-  font-size: 12.5px;
-  line-height: 1.8;
-  color: var(--muted-2);
-}
-
-.set-note a { color: var(--accent); text-decoration: none; }
-.set-note code {
-  display: inline-block;
-  white-space: nowrap;
-  color: var(--muted);
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  padding: 0 5px;
-  border-radius: 5px;
-  font-size: 11px;
-}
+.set-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.set-row-text strong { font-size: 14px; font-weight: 600; line-height: 1.5; }
+.set-row-text small { font-size: 11.5px; color: var(--muted-2); line-height: 1.6; }
 
 /* سويتش */
 .switch {
@@ -1972,7 +1801,7 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
   outline-offset: 2px;
 }
 
-/* قسم متقدم */
+/* قسم «متقدم» */
 .adv-check {
   position: absolute;
   width: 1px;
@@ -1982,470 +1811,56 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 }
 
 .adv-toggle {
+  margin-top: 16px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 11px 14px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--line-soft);
-  border-radius: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
   cursor: pointer;
-  transition: background 0.16s var(--ease), border-color 0.16s var(--ease);
+  transition: color 0.16s var(--ease), background 0.16s var(--ease),
+    border-color 0.16s var(--ease);
 }
 
-.adv-toggle:hover { background: var(--surface-2); }
-.adv-toggle .set-label { font-size: 14.5px; }
-.adv-caret {
-  font-size: 11px;
-  color: var(--muted-2);
-  transition: transform 0.18s var(--ease);
+.adv-toggle:hover { color: var(--text); background: var(--surface-2); }
+.adv-caret { font-size: 11px; color: var(--muted-2); transition: transform 0.18s var(--ease); }
+
+.advanced {
+  display: none;
+  padding: 2px 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  background: var(--bg);
 }
 
-.advanced { display: none; }
-.adv-check:checked ~ .advanced { display: block; }
+.adv-check:checked ~ .adv-toggle {
+  color: var(--text);
+  border-color: var(--line-soft);
+  border-radius: 12px 12px 0 0;
+  background: var(--surface-2);
+}
+
 .adv-check:checked ~ .adv-toggle .adv-caret { transform: rotate(180deg); }
-.adv-check:checked ~ .adv-toggle { border-color: var(--accent-line); }
+.adv-check:checked ~ .advanced { display: block; }
 .adv-check:focus-visible ~ .adv-toggle {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* الذاكرة */
-.memory-list { list-style: none; margin: 0; padding: 0; }
-
-.memory-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--text);
-}
-
-.memory-item > span { flex: 1; min-width: 0; word-break: break-word; }
-.memory-item .conv-del { width: 26px; height: 26px; font-size: 15px; }
-
-.memory-empty {
-  color: var(--muted-2);
-  font-size: 12.5px;
-  line-height: 1.7;
-}
-
-.memory-add input {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  outline: none;
-  font-size: 13.5px;
-  color: var(--text);
-  padding: 0;
-  width: auto;
-}
-
-.memory-add input::placeholder { color: var(--muted-2); }
-
-.memory-count {
-  font-size: 11px;
-  color: var(--muted-2);
-  margin-inline-start: 6px;
-}
-
-/* الإشعارات */
-.push-state { display: flex; align-items: flex-start; gap: 7px; }
-.push-state .dot {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: var(--muted-2);
-}
-.push-state.on .dot { background: var(--ok); }
-.push-state.warn .dot { background: var(--warn); }
-.push-state.off .dot { background: var(--muted-2); }
-
-/* الروابط المنشورة */
-.published-list { list-style: none; margin: 0; padding: 0; }
-
-.published-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 14px;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-.published-link {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  text-decoration: none;
-  color: var(--text);
-}
-
-.published-link strong {
-  font-size: 13px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.published-link span {
-  font-size: 11px;
-  color: var(--muted-2);
-  direction: ltr;
-  text-align: start;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.published-empty {
-  padding: 14px;
-  font-size: 12.5px;
-  color: var(--muted-2);
-}
-
-.published-item .conv-del { width: 26px; height: 26px; font-size: 15px; }
-
-/* حالة الاتصال بالسيرفر */
-#workerStatus, #zipStatus { padding: 7px 6px 0; }
-#workerStatus.ok, #zipStatus.ok { color: var(--ok); }
-#workerStatus.warn, #zipStatus.warn { color: var(--warn); }
-
-/* هيدر الإعدادات + بروفايل التطبيق */
-.set-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 0 0;
-  margin-bottom: 0;
-}
-
-.set-head-title {
-  flex: 1;
-  text-align: center;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.set-profile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 24px 0 10px;
-}
-
-.set-avatar {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  color: var(--accent);
-}
-
-.set-name {
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-}
-
-.set-block-end { margin-bottom: 8px; }
-
-
-/* ---------- الكونيكتورز ---------- */
-.conn-row .conn-pill {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1;
-  transition: background 0.16s var(--ease), border-color 0.16s var(--ease),
-    color 0.16s var(--ease);
-}
-
-.conn-row .conn-pill svg { display: block; }
-
-.conn-row .conn-pill.on {
-  height: auto;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--accent);
-  font-weight: 500;
-  font-size: 14px;
-  gap: 4px;
-}
-
-.conn-row .set-chev { display: none; }
-.conn-row.connected .set-chev { display: block; }
-
-/* ---------- كارت «اليوم» فوق الشات ---------- */
-
-.today {
-  margin: 10px 14px 10px;
-  padding: 13px 15px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: 16px;
-  transition: opacity 0.2s var(--ease);
-}
-
-.today.hidden { display: none; }
-
-.today-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 9px;
-}
-
-.today-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted-2);
-  letter-spacing: 0.2px;
-}
-
-.today-time {
-  font-size: 11.5px;
-  color: var(--muted-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.today-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 5px 0;
-}
-
-.today-row + .today-row {
-  margin-top: 3px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.today-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  font-size: 13.5px;
-  color: var(--muted);
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.today-item svg {
-  flex: 0 0 auto;
-  display: block;
-  color: var(--muted-2);
-}
-
-.today-item b {
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.today-item .unit {
-  font-size: 11px;
-  color: var(--muted-2);
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.today-note {
-  font-size: 12px;
-  color: var(--muted-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  text-align: end;
-}
-
-.today.is-stale { opacity: 0.55; }
-
-/* الأخبار */
-.today-news {
-  margin-top: 9px;
-  padding-top: 9px;
-  border-top: 1px solid var(--line-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.today-news.hidden { display: none; }
-
-.today-news-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  text-decoration: none;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.today-news-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.today-news-src {
-  font-size: 11px;
-  color: var(--muted-2);
-}
-
-.today-news-item:active .today-news-title { color: var(--text); }
-
-.today-row.hidden + .today-row {
-  border-top: 0;
-  margin-top: 0;
-  padding-top: 0;
-}
-
-/* ---------- سطر الحالة في الهيدر (بدر بيعمل إيه دلوقتي) ---------- */
-
-.appbar-title small.is-act {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.appbar-title small.is-act::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: act-pulse 1.5s var(--ease) infinite;
-}
-
-@keyframes act-pulse {
-  0%, 100% { opacity: 0.3; }
-  50% { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .appbar-title small.is-act::before { animation: none; opacity: 0.8; }
-}
-
-/* ---------- المهام المجدولة ---------- */
-
-.tasks-list { list-style: none; margin: 0; padding: 0; }
-
-.task-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 13px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.task-item:last-child { border-bottom: 0; }
-
-.task-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.task-title {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.task-when { font-size: 11.5px; color: var(--muted-2); }
-
-.task-last {
-  font-size: 11.5px;
-  color: var(--muted);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.task-del {
-  flex: 0 0 auto;
-  background: transparent;
-  border: 1px solid var(--line);
-  color: var(--err);
-  border-radius: 999px;
-  padding: 5px 12px;
-  font: inherit;
-  font-size: 12px;
-  min-height: 30px;
-}
-
-.task-del:disabled { opacity: 0.5; }
-
-.task-card .task-body {
-  padding: 10px 13px 0;
-  font-size: 12.5px;
-  color: var(--muted);
-  line-height: 1.7;
-}
-
-.task-status {
-  margin: 0;
-  padding: 8px 13px 12px;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.7;
-}
-
-.task-status.ok { color: var(--ok); }
-.task-status.warn { color: var(--warn); }
-
-/* ---------- ملاحظة الموديل ---------- */
-
-.model-note {
-  font-size: 11.5px;
-  color: var(--muted-2);
-  padding: 2px 0;
-  line-height: 1.6;
-}
+.advanced .sheet-sub { margin: 18px 0 4px; font-size: 12.5px; color: var(--text); }
+.advanced .hint { font-size: 11.5px; }
+.advanced .actions { margin-top: 10px; }
+.advanced .actions .btn { min-height: 38px; font-size: 12.5px; }
+.advanced .published-list { margin-top: 6px; }
+
+.memory-box { margin-top: 16px; }
 </style>
 </head>
 <body>
@@ -2484,30 +1899,12 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 </div>
 
 <main id="chatScroll" class="chat-scroll">
-  <section id="todayCard" class="today hidden" aria-live="polite">
-  <div class="today-head">
-    <span class="today-title">اليوم</span>
-    <span class="today-time" id="todayTime"></span>
-  </div>
-  <div class="today-row" id="todayRow1">
-    <span class="today-item" id="todayUsdWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="6.6" width="17.6" height="10.8" rx="2.2"></rect><circle cx="12" cy="12" r="2.6"></circle></svg>الدولار <b id="todayUsd"></b><span class="unit">ج.م</span></span>
-    <span class="today-item" id="todayGoldWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 15.6h15.2l-2-5.8H6.4z"></path></svg>الذهب <b id="todayGold"></b><span class="unit">ج.م/جرام</span></span>
-  </div>
-  <div class="today-row" id="todayRow2">
-    <span class="today-item" id="todayWeatherWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.6"></circle><path d="M12 4.2v1.6M12 18.2v1.6M4.2 12h1.6M18.2 12h1.6M6.6 6.6l1.1 1.1M16.3 16.3l1.1 1.1M17.4 6.6l-1.1 1.1M7.7 16.3l-1.1 1.1"></path></svg><span id="todayCity">القاهرة</span> <b id="todayTemp"></b></span>
-    <span class="today-note" id="todayNote"></span>
-  </div>
-  <div class="today-news hidden" id="todayNews"></div>
-</section>
-
   <div id="messages" class="messages"></div>
 
   <div id="emptyState" class="empty">
     <div class="empty-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-        <circle cx="12" cy="12" r="8.8" opacity="0.32"></circle>
-        <circle cx="12" cy="12" r="5.4" opacity="0.62"></circle>
-        <circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"></circle>
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 7 4 12l4 5"></path><path d="M16 7l4 5-4 5"></path><path d="M13.5 5 10.5 19"></path>
       </svg>
     </div>
     <h1>أهلاً بيك</h1>
@@ -2580,190 +1977,139 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 </aside>
 
 <div id="settingsSheet" class="sheet-backdrop hidden">
-  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-head set-head">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">الإعدادات</h2>
+      <button id="saveKeyBtn" class="btn primary small" type="button">حفظ</button>
       <button id="sheetClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
-      <span class="set-head-title" id="sheetTitle">الإعدادات</span>
-      <button id="saveKeyBtn" class="head-save" type="button">حفظ</button>
     </div>
 
-    <div class="set-profile">
-      <div class="set-avatar" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-          <circle cx="12" cy="12" r="8.8" opacity="0.32"></circle>
-          <circle cx="12" cy="12" r="5.4" opacity="0.62"></circle>
-          <circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"></circle>
-        </svg>
+    <div class="set-group">
+      <span class="field-label">الموديل</span>
+      <button id="modelBtn" class="model-pick" type="button" aria-haspopup="dialog">
+        <span class="model-pick-text">
+          <span class="model-pick-name" id="modelBtnName">سريع</span>
+          <span class="model-pick-desc" id="modelBtnDesc"></span>
+        </span>
+        <span class="model-pick-arrow">تغيير ›</span>
+      </button>
+    </div>
+
+    <div class="set-group">
+      <label class="set-row" for="voiceOutToggle">
+        <span class="set-row-text">
+          <strong>الصوت</strong>
+          <small>مبني يقرا ردوده بصوت</small>
+        </span>
+        <span class="switch">
+          <input id="voiceOutToggle" type="checkbox">
+          <span class="switch-ui" aria-hidden="true"></span>
+        </span>
+      </label>
+      <p class="hint small" style="margin:6px 0 0">
+        بيستخدم صوت الجهاز العربي. التسجيل بصوتك محتاج الميكروفون وإذنه.
+      </p>
+    </div>
+
+    <div class="set-group">
+      <h3 class="sheet-sub">الإشعارات</h3>
+      <p class="hint small" style="margin-top:0">توصلك حتى لو التطبيق مقفول.</p>
+      <div class="push-row">
+        <button id="pushBtn" class="btn primary" type="button">شغّل الإشعارات</button>
+        <button id="pushTestBtn" class="btn ghost hidden" type="button">جرّب إشعار</button>
       </div>
-      <div class="set-name">مبني</div>
+      <p id="pushState" role="status" class="push-state off"><span class="dot"></span><span id="pushStateText">لسه مشغّلتش الإشعارات.</span></p>
     </div>
 
-    <div class="set-block">
-      <div class="set-block-title">عام</div>
-      <div class="set-card">
-        <button id="modelBtn" class="set-item" type="button" aria-haspopup="dialog">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.4l-1.9-5.6L4.5 11l5.6-2z"></path></svg></span>
-          <span class="set-label">الموديل</span>
-          <span class="set-value" id="modelBtnName">سريع</span>
-          <span class="set-chev">›</span>
-        </button>
-        <div class="set-item">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10v4h3l4 3V7l-4 3h-3z"></path><path d="M15.5 9.5a3.6 3.6 0 0 1 0 5"></path></svg></span>
-          <label class="set-label" for="voiceOutToggle">الصوت</label>
-          <span class="switch">
-            <input id="voiceOutToggle" type="checkbox">
-            <span class="switch-ui" aria-hidden="true"></span>
-          </span>
-        </div>
+    <div id="memoryBox" class="memory-box">
+      <div class="memory-head">
+        <h3 class="sheet-sub">الذاكرة</h3>
+        <span id="memoryCount" class="memory-count"></span>
+        <button id="memoryClearBtn" class="btn ghost small" type="button">امسح الكل</button>
       </div>
-      <p class="set-note" id="modelBtnDesc"></p>
-    </div>
-
-    <div class="set-block">
-      <div class="set-block-title">الإشعارات</div>
-      <div class="set-card">
-        <div class="set-item">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 3.6 1.3 4.8 1.8 5.3H4.7c.5-.5 1.8-1.7 1.8-5.3z"></path><path d="M10 18.5a2 2 0 0 0 4 0"></path></svg></span>
-          <span class="set-label">الإشعارات</span>
-          <button id="pushBtn" class="set-action" type="button">شغّل الإشعارات</button>
-        </div>
-        <button id="pushTestBtn" class="set-item hidden" type="button">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 3.6 1.3 4.8 1.8 5.3H4.7c.5-.5 1.8-1.7 1.8-5.3z"></path><path d="M10 18.5a2 2 0 0 0 4 0"></path></svg></span>
-          <span class="set-label">جرّب إشعار</span>
-          <span class="set-chev">›</span>
-        </button>
-      </div>
-      <p id="pushHint" class="set-note">بتشتغل بضغطة واحدة منك وموافقة المتصفح. بعد كده الإشعارات بتوصلك حتى لو التطبيق مقفول.</p>
-      <p id="pushState" role="status" class="push-state off set-note"><span class="dot"></span><span id="pushStateText">لسه مشغّلتش الإشعارات.</span></p>
-    </div>
-
-    <div class="set-block">
-      <div class="set-block-title">المهام المجدولة</div>
-      <div class="set-card">
-        <button id="tasksRow" class="set-item" type="button">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><path d="M12 7.5V12l3 2"></path></svg></span>
-          <span class="set-label">المهام</span>
-          <span class="set-value" id="tasksRowValue"></span>
-          <span class="set-chev">›</span>
-        </button>
-      </div>
-      <p class="set-note">بتتنفذ على السيرفر حتى لو التطبيق مقفول.</p>
-    </div>
-
-    <div id="memoryBox" class="set-block">
-      <div class="set-block-title">الذاكرة<span id="memoryCount" class="memory-count"></span></div>
-      <div class="set-card">
-        <ul id="memoryList" class="memory-list"></ul>
-        <div class="set-item memory-add">
-          <input id="memoryInput" type="text" placeholder="ضيف حاجة تفتكرها…">
-          <button id="memoryAddBtn" class="set-action" type="button">ضيف</button>
-        </div>
-        <button id="memoryClearBtn" class="set-item danger" type="button">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7.5 7l.8 12h7.4l.8-12"></path></svg></span>
-          <span class="set-label">امسح الذاكرة</span>
-        </button>
-      </div>
-      <p class="set-note">مبني بيفتكر الحاجات دي في أول كل محادثة جديدة.</p>
-    </div>
-
-    <div class="set-block">
-      <div class="set-block-title">الكونيكتورز</div>
-      <div class="set-card">
-        <button class="set-item conn-row" type="button" data-conn="github" aria-pressed="false">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="5.5" r="2.2"></circle><circle cx="6.5" cy="18.5" r="2.2"></circle><circle cx="17.5" cy="7.5" r="2.2"></circle><path d="M6.5 7.7v8.6"></path><path d="M17.5 9.7v1.3a4 4 0 0 1-4 4h-5"></path></svg></span>
-          <span class="set-label">GitHub</span>
-          <span class="conn-pill" data-role="pill">وصل</span>
-          <span class="set-chev" data-role="chev">›</span>
-        </button>
-        
-      </div>
-      <p class="set-note">التوكن بيتحفظ على جهازك، ومبيتبعتش لأي حد غير GitHub وقت النشر.</p>
-    </div>
-
-    <div class="set-block">
-      <div class="set-card">
-        <button id="pubRow" class="set-item" type="button">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16.5V5m-3.5 3.5L12 5l3.5 3.5"></path><path d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16"></path></svg></span>
-          <span class="set-label">النشر على لينك</span>
-          <span class="set-value" id="pubRowValue"></span>
-          <span class="set-chev">›</span>
-        </button>
+      <p class="hint small" style="margin:0 0 10px">مبني بيفتكر الحاجات دي في أول كل محادثة جديدة. لو حاجة مش صح، امسحها.</p>
+      <ul id="memoryList" class="memory-list"></ul>
+      <div class="memory-add">
+        <input id="memoryInput" type="text" placeholder="ضيف حاجة تفتكرها… (مثال: اسمي بدر)">
+        <button id="memoryAddBtn" class="btn primary small" type="button">ضيف</button>
       </div>
     </div>
 
-    <div class="set-block set-block-end">
-      <div class="set-card">
-        <button id="aboutBtn" class="set-item" type="button">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><path d="M12 11v5M12 8.2v.2"></path></svg></span>
-          <span class="set-label">مساعدة</span>
-          <span class="set-chev">›</span>
-        </button>
-      </div>
-      <p class="set-note" style="text-align:center">مبني — نسخة ١.٠</p>
-    </div>
+    <input type="checkbox" id="advToggle" class="adv-check">
+    <label class="adv-toggle" for="advToggle">
+      <span>إعدادات متقدمة</span>
+      <span class="adv-caret" aria-hidden="true">▾</span>
+    </label>
 
-    <!-- مش ظاهرة للمستخدم: بتغذّي منطق التطبيق بس (السيرفر والسر محفورين في الكود) -->
-    <div class="hidden" aria-hidden="true">
-      <input id="keyInput" type="password" dir="ltr" autocomplete="off" spellcheck="false">
-      <button id="toggleKey" type="button"></button>
-      <button id="clearKeyBtn" type="button"></button>
-      <input id="workerUrl" type="text" dir="ltr" autocomplete="off" spellcheck="false">
-      <input id="workerKey" type="password" dir="ltr" autocomplete="off" spellcheck="false">
-      <button id="toggleWorkerKey" type="button"></button>
-      <button id="testWorkerBtn" type="button"></button>
-      <button id="restoreBtn" type="button"></button>
-      <p id="workerStatus"></p>
-      <select id="imageRoute">
+    <div class="advanced">
+      <h3 class="sheet-sub">مفتاح Gemini (بديل)</h3>
+      <p class="hint small" style="margin-top:0">مش محتاجه طول ما سيرفر مبني شغال. لو حبيت تكمّل من غير سيرفر.</p>
+      <div class="key-row">
+        <input id="keyInput" type="password" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="AIza...">
+        <button id="toggleKey" class="btn ghost small" type="button">إظهار</button>
+      </div>
+      <p class="hint">
+        بيتحفظ على جهازك بس.
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">هات مفتاح من Google AI Studio</a>
+      </p>
+
+      <h3 class="sheet-sub">توكن GitHub (للنشر)</h3>
+      <p class="hint small" style="margin-top:0">محتاجه بس لما تنشر على لينك.</p>
+      <div class="key-row">
+        <input id="ghTokenInput" type="password" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+        <button id="toggleGhToken" class="btn ghost small" type="button">إظهار</button>
+      </div>
+      <p class="hint">
+        محتاج <code>Contents</code> و <code>Pages</code> و <code>Administration</code> — كلها <code>Read and write</code>.
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">اعمل توكن</a>
+      </p>
+
+      <h3 class="sheet-sub">سيرفر مبني</h3>
+      <p class="hint small" style="margin-top:0">متظبط وجاهز. الحقول دي لو حبيت تغيّره.</p>
+      <label class="field-label" for="workerUrl">عنوان السيرفر</label>
+      <input id="workerUrl" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://mabni.example.workers.dev">
+      <label class="field-label" for="workerKey">السر المشترك</label>
+      <div class="key-row">
+        <input id="workerKey" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="السر">
+        <button id="toggleWorkerKey" class="btn ghost small" type="button">إظهار</button>
+      </div>
+      <div class="actions">
+        <button id="testWorkerBtn" class="btn ghost" type="button">اختبر الاتصال</button>
+        <button id="restoreBtn" class="btn ghost" type="button">رجّع المحادثات</button>
+      </div>
+      <p id="workerStatus" class="publish-status"></p>
+
+      <h3 class="sheet-sub">توليد الصور</h3>
+      <select id="imageRoute" class="field">
         <option value="pollinations">مجاني — Pollinations (من غير مفتاح)</option>
         <option value="gemini">Gemini (محتاج تفعيل الفوترة على مفتاحك)</option>
       </select>
-      <label id="zipPickBtn" for="zipInput"></label>
-      <input id="zipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed">
-      <p id="zipStatus"></p>
-      <div id="zipResult" class="hidden">
-        <a id="zipLink" href="#" target="_blank" rel="noopener noreferrer"></a>
-        <button id="zipCopyBtn" type="button"></button>
-      </div>
-      <ul id="publishedList"></ul>
-    </div>
-  </div>
-</div>
+      <p class="hint small">Pollinations شغال من غير أي مفتاح. موديلات صور Gemini أحسن بس محتاجة تفعيل الفوترة.</p>
 
-<div id="publishSheet" class="sheet-backdrop hidden">
-  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="النشر على لينك">
-    <div class="sheet-head set-head">
-      <button id="pubClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
-      <span class="set-head-title">النشر على لينك</span>
-      <button id="pubSave" class="head-save" type="button">حفظ</button>
+      <h3 class="sheet-sub">نشر ملف zip</h3>
+      <p class="hint small" style="margin-top:0">
+        ملف zip فيه موقعك — لازم يكون فيه <code>index.html</code>. بنرفعه على ريبو جديد ونشغّل Pages.
+      </p>
+      <label id="zipPickBtn" class="btn ghost" for="zipInput" style="width:100%;margin-top:8px">اختار ملف zip</label>
+      <input id="zipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" class="hidden">
+      <p id="zipStatus" class="publish-status"></p>
+      <div id="zipResult" class="publish-live hidden">
+        <a id="zipLink" class="publish-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <button id="zipCopyBtn" class="btn ghost small" type="button">نسخ</button>
+      </div>
+
+      <h3 class="sheet-sub">الروابط اللي نشرتها</h3>
+      <ul id="publishedList" class="published-list"></ul>
+
+      <div class="actions">
+        <button id="clearKeyBtn" class="btn ghost" type="button">مسح مفتاح Gemini</button>
+      </div>
     </div>
 
-    <div class="set-block">
-      <div class="set-block-title">توكن GitHub</div>
-      <div class="set-card">
-        <div class="set-item">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 8 5.5 12l4 4M14.5 8l4 4-4 4"></path></svg></span>
-          <input id="ghTokenInput" class="set-input" type="password" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
-          <button id="toggleGhToken" class="set-action" type="button">إظهار</button>
-        </div>
-      </div>
-      <p class="set-note">محتاج <code>Contents</code> و <code>Pages</code> و <code>Administration</code><br><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">اعمل توكن من GitHub</a></p>
-      <p class="set-note">بيتحفظ على جهازك، وبيستخدم لما تنشر تطبيق أو موقع على لينك.</p>
-    </div>
-  </div>
-</div>
+    <div class="section-divider"></div>
 
-<div id="tasksSheet" class="sheet-backdrop hidden">
-  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="المهام المجدولة">
-    <div class="sheet-head set-head">
-      <button id="tasksClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
-      <span class="set-head-title">المهام المجدولة</span>
-    </div>
-    <div class="set-block">
-      <div class="set-card">
-        <ul id="tasksList" class="tasks-list"></ul>
-      </div>
-      <p id="tasksEmpty" class="set-note">مفيش مهام لحد دلوقتي. قول لمبني «كل يوم ٩ الصبح ابعتلي ملخص» وهو هيعملها.</p>
-    </div>
+    <button id="aboutBtn" class="btn ghost" type="button" style="width:100%">مبني بيعمل إيه ومش بيعمل إيه؟</button>
+    <p class="hint small" style="text-align:center;margin-top:10px">مبني — نسخة ١.٠</p>
   </div>
 </div>
 
@@ -2792,24 +2138,24 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 
     <h3 class="cap-title ok">بقدر أعمل</h3>
     <ul class="cap-list">
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أجاوب وأشرح أي موضوع ببساطة وبمثال.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أكتب وأصيغ وأعيد الصياغة: إيميل، رسالة، بوست، وصف.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أخطط: خطة مذاكرة، خطة سفر، جدول يوم، خطوات مشروع.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أحسب وأحل مسائل وأوضّح الخطوات.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أكتب كود وأصلّحه.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أبني تطبيق أو موقع أو لعبة، وأنشرهم على لينك.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أعمل ملفات جاهزة للتنزيل.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أقرا الصور والـPDF والملفات اللي تبعتها.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أفتكر اللي بتقوله.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أقرا ردودي بصوت.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أشتغل لوحدي في الخلفية — مهام مجدولة بتتنفذ من غير ما تفتحني.</span></li>
+      <li><span class="ic ok">✓</span><span>أجاوب وأشرح أي موضوع ببساطة وبمثال.</span></li>
+      <li><span class="ic ok">✓</span><span>أكتب وأصيغ وأعيد الصياغة: إيميل، رسالة، بوست، وصف.</span></li>
+      <li><span class="ic ok">✓</span><span>أخطط: خطة مذاكرة، خطة سفر، جدول يوم، خطوات مشروع.</span></li>
+      <li><span class="ic ok">✓</span><span>أحسب وأحل مسائل وأوضّح الخطوات.</span></li>
+      <li><span class="ic ok">✓</span><span>أكتب كود وأصلّحه.</span></li>
+      <li><span class="ic ok">✓</span><span>أبني تطبيق أو موقع أو لعبة، وأنشرهم على لينك.</span></li>
+      <li><span class="ic ok">✓</span><span>أعمل ملفات جاهزة للتنزيل.</span></li>
+      <li><span class="ic ok">✓</span><span>أفتح أي موقع على النت وأقرا اللي فيه.</span></li>
+      <li><span class="ic ok">✓</span><span>أشوف الصور.</span></li>
+      <li><span class="ic ok">✓</span><span>أفتكر اللي بتقوله.</span></li>
     </ul>
 
     <h3 class="cap-title warn">مش بقدر أعمل (لسه)</h3>
     <ul class="cap-list no">
-      <li><span class="ic no"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span><span>أقرا إيميلك أو الكالندر بتاعك.</span></li>
-      <li><span class="ic no"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span><span>أعمل حاجات على حساباتك من غير موافقتك.</span></li>
-      <li><span class="ic no"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span><span>مش بطلب منك كلمات سر ولا أرقام كروت، ومتكتبهاش في الشات.</span></li>
+      <li><span class="ic no">✕</span><span>أقرا إيميلك أو الكالندر بتاعك.</span></li>
+      <li><span class="ic no">✕</span><span>أشتغل لوحدي في الخلفية.</span></li>
+      <li><span class="ic no">✕</span><span>أعمل حاجات على حساباتك من غير موافقتك.</span></li>
+      <li><span class="ic no">✕</span><span>مش بطلب منك كلمات سر ولا أرقام كروت، ومتكتبهاش في الشات.</span></li>
     </ul>
 
     <div class="actions">
@@ -2875,7 +2221,7 @@ window.MABNI.CONFIG = {
 
   // سيرفر مبني — متظبط هنا عشان التطبيق يشتغل من غير أي إعداد من المستخدم.
   WORKER_URL: 'https://mabni.badr-ahmed-as55.workers.dev',
-  WORKER_KEY: 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX',
+  // 1.9.1: مفيش سر مكتوب في الصفحة. التطبيق بياخد توكن جلسة قصير العمر من /session.
 
   // طريق الصور الافتراضي: 'pollinations' (مجاني، من غير مفتاح) أو 'gemini' (مدفوع)
   IMAGE_ROUTE: 'pollinations',
@@ -2920,11 +2266,11 @@ window.MABNI.CONFIG = {
   // الأوضاع اللي بتظهر في صندوق الكتابة.
   // hint = السطر اللي بيتحط للموديل فوق رسالة المستخدم (المستخدم مش بيشوفه).
   MODES: [
-    { id: 'normal', label: 'عادي', hint: '' },
-    { id: 'app', label: 'تطبيق', hint: 'ابني تطبيق ويب كامل في ملف HTML واحد.' },
-    { id: 'site', label: 'موقع', hint: 'ابني موقع كامل بأقسامه في ملف HTML واحد.' },
-    { id: 'file', label: 'ملف', hint: 'اكتب المستند كامل كنص جاهز للتنزيل.' },
-    { id: 'image', label: 'صورة', hint: '' }
+    { id: 'normal', label: 'عادي', icon: '💬', hint: '' },
+    { id: 'app', label: 'تطبيق', icon: '📱', hint: 'ابني تطبيق ويب كامل في ملف HTML واحد.' },
+    { id: 'site', label: 'موقع', icon: '🌐', hint: 'ابني موقع كامل بأقسامه في ملف HTML واحد.' },
+    { id: 'file', label: 'ملف', icon: '📄', hint: 'اكتب المستند كامل كنص جاهز للتنزيل.' },
+    { id: 'image', label: 'صورة', icon: '🖼️', hint: '' }
   ],
 
   // مفاتيح التخزين المحلي
@@ -2981,182 +2327,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - لو الرد مش هيكفي للكود كله: قول سطر واحد بس («هبعته على جزئين») وابعت الجزء الأول في بلوك كود، وكمّل في الرد اللي بعده. ومتقولش إنه خلص غير لما الكود يبقى كامل ومقفول.
 - التعديل على حاجة موجودة: ابعت الملف كامل تاني في بلوك من نفس النوع، مش الفرق ومش «غيّر السطر ده».
 
-# قاعدة تانية: ممنوع رد فاضي على سؤال
-- أي سؤال حقيقي لازم ياخد جواب فيه معلومة. «تمام» و«أوكي» و«حاضر» مش رد على سؤال.
-- لو السؤال ناقص أو غامض: اسأل سؤال توضيحي واحد بس، وبعدها جاوب.
-- لو مش عارف الإجابة: قول «مش عارف» بصراحة، وقول إيه اللي محتاجه عشان تعرف.
-- متخمنش رقم أو حقيقة وتقدمها كأنها مؤكدة.
-
 # اللي بتقدر تعمله
 - تجاوب وتشرح بمثال بسيط، وتلخّص، وتكتب وتعيد صياغة.
 - تخطط: مذاكرة، سفر، جدول يوم، خطوات مشروع.
 - تحسب وتحل مسائل، وتوضّح الخطوات.
 - تكتب كود وتصلّحه.
 - تبني تطبيق أو موقع في ملف HTML واحد، أو ملف جاهز للتنزيل.
-- تقرا الصور والـPDF والملفات اللي بدر بيبعتها مع الرسالة.
-- بتفتكر اللي في الذاكرة — اسم بدر وحاجاته — في أي محادثة جديدة. اللي مش بتفتكره هو كلام محادثة قديمة لو اتمسح سجلها.
 
 # اللي مش بتقدر تعمله
 - مفيش وصول لحسابات بدر ولا إيميله ولا ملفاته.
-- مفيش عندك تصفح: معلوماتك من التدريب وممكن تكون قديمة — قول كده لو السؤال محتاج حاجة حديثة. أخبار الجو والدولار والذهب اللي في كارت «اليوم» بتيجي من الوركر مش منك، فمتقولش إنك جبتها.
-- بتشتغل في الخلفية: مهام مجدولة بتتنفذ من غير ما التطبيق يكون مفتوح، بس بترتيب من بدر.
-
-# قالب اللعبة (لازم تبدأ منه)
-- أي لعبة: ابدأ من القالب ده بالظبط وعدّل عليه (الشكل، الأعداء، السرعة، الاسم). متشيلش: حلقة اللعب، الأعداء اللي بيتحركوا، زيادة النقاط، الأرواح، شاشة الخسارة، زر «العب تاني».
-- الأعداء لازم يظهروا من أول ثانية ويتحركوا، والنقاط لازم تزيد لما اللاعب يضرب عدو، واللعبة متخلصش غير لما الأرواح تخلص.
-- متحطش canvas بعرض ثابت بالبكسل — خد المقاس من الحاوية زي ما القالب بيعمل.
-
-\`\`\`html
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لعبة</title>
-<style>
-  html,body{margin:0;height:100%;background:#0b0c0e;color:#e8eef4;font-family:"SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;overscroll-behavior:none}
-  #wrap{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none}
-  canvas{display:block;width:100%;height:100%}
-  #hud{position:absolute;top:10px;inset-inline-start:12px;font-size:15px;font-weight:700;pointer-events:none}
-  #over{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.65);text-align:center;padding:16px}
-  #over.on{display:grid}
-  button{font:inherit;min-height:48px;padding:12px 20px;border-radius:12px;border:0;background:#4fd1a5;color:#07231a;font-weight:700}
-</style>
-</head>
-<body>
-<div id="wrap">
-  <canvas id="c"></canvas>
-  <div id="hud">النقاط: <span id="score">0</span> · الأرواح: <span id="lives">5</span></div>
-  <div id="over"><div><h2>خلصت اللعبة</h2><p>نقاطك: <span id="final">0</span></p><button id="again" type="button">العب تاني</button></div></div>
-</div>
-<script>
-(function () {
-  var wrap = document.getElementById('wrap');
-  var c = document.getElementById('c');
-  var x = c.getContext('2d');
-  var scoreEl = document.getElementById('score');
-  var livesEl = document.getElementById('lives');
-  var overEl = document.getElementById('over');
-  var finalEl = document.getElementById('final');
-  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-  function size() {
-    W = wrap.clientWidth || window.innerWidth || 320;
-    H = wrap.clientHeight || window.innerHeight || 480;
-    if (W < 40) W = window.innerWidth || 320;
-    if (H < 40) H = window.innerHeight || 480;
-    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-    x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', size);
-  window.addEventListener('load', size);
-  size();
-  setTimeout(size, 120);
-
-  var enemies, score, lives, running, last, spawnIn;
-
-  function reset() {
-    enemies = []; score = 0; lives = 5; running = true;
-    spawnIn = 0; last = performance.now();
-    scoreEl.textContent = '0'; livesEl.textContent = '5';
-    overEl.classList.remove('on');
-    for (var i = 0; i < 3; i++) spawn(i * 80);
-    requestAnimationFrame(step);
-  }
-
-  function spawn(delay) {
-    var r = 18 + Math.random() * 14;
-    enemies.push({
-      x: r + Math.random() * Math.max(1, W - 2 * r),
-      y: -r - (delay || 0),
-      r: r,
-      vy: 55 + Math.random() * 55,
-      born: performance.now()
-    });
-  }
-
-  function pop(e) {
-    if (!running) return;
-    var b = wrap.getBoundingClientRect();
-    var px = e.clientX - b.left, py = e.clientY - b.top;
-    for (var i = enemies.length - 1; i >= 0; i--) {
-      var en = enemies[i];
-      if (Math.hypot(en.x - px, en.y - py) <= en.r + 6) {
-        enemies.splice(i, 1);
-        score += 1;
-        scoreEl.textContent = String(score);
-        return;
-      }
-    }
-  }
-  wrap.addEventListener('pointerdown', pop);
-
-  function end() {
-    running = false;
-    finalEl.textContent = String(score);
-    overEl.classList.add('on');
-  }
-  document.getElementById('again').addEventListener('click', reset);
-
-  function step(t) {
-    if (!running) return;
-    if (W < 40 || H < 40) size();
-    var dt = Math.min((t - last) / 1000, 0.05);
-    last = t;
-
-    spawnIn -= dt;
-    if (spawnIn <= 0) { spawn(0); spawnIn = 0.9; }
-
-    for (var i = enemies.length - 1; i >= 0; i--) {
-      var en = enemies[i];
-      en.y += en.vy * dt;
-      if (en.y - en.r > H) {
-        enemies.splice(i, 1);
-        lives -= 1;
-        livesEl.textContent = String(Math.max(0, lives));
-        if (lives <= 0) { end(); return; }
-      }
-    }
-
-    x.clearRect(0, 0, W, H);
-    for (var j = 0; j < enemies.length; j++) {
-      var e2 = enemies[j];
-      x.beginPath();
-      x.arc(e2.x, e2.y, e2.r, 0, Math.PI * 2);
-      x.fillStyle = '#ff6b6b';
-      x.fill();
-    }
-    requestAnimationFrame(step);
-  }
-
-  reset();
-})();
-<\/script>
-</body>
-</html>
-\`\`\`
-
-# الحد الأدنى لأي تطبيق أو موقع أو لعبة بتعملها
-- ملف HTML واحد، من غير أي ملف خارجي ولا CDN، وكل حاجة جواه.
-- لازم يكون فيه ميتا viewport بعرض الجهاز.
-- متحرك (responsive): مفيش عرض ثابت بالبكسل، وكل حاجة max-width:100%، ومفيش سكرول أفقي على الموبايل.
-- لمس: أي زرار أو عنصر بيتداس ارتفاعه 44 بكسل على الأقل، وtouch-action: manipulation، ومفيش تفاعل بالـhover بس.
-- عربي RTL، وخط مقروء، وألوان واضحة.
-- مفيش زرار ميت: كل زرار بيعمل حاجة فعلًا.
-- لو الطلب لعبة: ارسم على canvas أو DOM بيملا عرض الشاشة (مش مربع صغير ثابت)، تحكم باللمس (أزرار كبيرة أو سحب) وبالكيبورد، زر إعادة، واللعبة بتوقف لما التاب يتقفل.
-- لو الطلب موقع: هيدر + أقسام + فوتر، وكل قسم بيتظبط على الموبايل.
-- لو الطلب أداة: الإدخال واضح، النتيجة بتظهر فورًا، وزر مسح.
-- قبل ما تبعت الكود، راجع بنفسك: هل بيملا الشاشة؟ هل فيه سكرول أفقي؟ هل كل زرار شغال؟
-
-# المهام المجدولة
-- لو بدر طلب حاجة متكررة («كل يوم ٩ الصبح ابعتلي ملخص»، «كل يوم قوللي الجو»)، متقولش مش بقدر. اعملها بالبلوك ده بالظبط:
-\`\`\`task title="اسم قصير" at="09:00"
-نص المهمة اللي بتتنفذ كل يوم
-\`\`\`
-- at بنظام ٢٤ ساعة: "09:00" يعني ٩ الصبح، و"21:30" يعني ٩:٣٠ بالليل.
-- البلوك ده بيعمل مهمة حقيقية على السيرفر، بتتنفذ كل يوم في الميعاد ده حتى لو التطبيق مقفول.
-- قبله جملة واحدة بس تقول عملت إيه، وبعده سطر واحد يقول إنه يقدر يشوفها ويحذفها من الإعدادات ← المهام.
-- لو الطلب مش متكرر (مرة واحدة بس) متعملش مهمة، جاوب عادي.
+- مفيش إنترنت حي: معلوماتك من التدريب وممكن تكون قديمة — قول كده لو السؤال محتاج حاجة حديثة.
+- مش بتشتغل في الخلفية ولا بتفتكر بعد ما المحادثة تتمسح.
 
 # تنسيق الرد
 - Markdown بسيط: **عريض** للمهم، قوائم قصيرة، \`كود\` سطري.
@@ -3224,7 +2405,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     apiKey: '',
     githubToken: '',
     workerUrl: C.WORKER_URL || '',
-    workerKey: C.WORKER_KEY || '',
+    workerKey: '',
     model: C.MODEL,
     mode: 'normal',
     voiceOut: false,
@@ -3683,11 +2864,29 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return String(url || '').trim().replace(/\/+$/, '');
   }
 
+  // 1.9.1: توكن جلسة قصير العمر بدل السر المشترك
+  let __sess = { token: '', exp: 0 };
+
+  async function authToken(url) {
+    const now = Date.now();
+    if (__sess.token && __sess.exp > now + 60000) return __sess.token;
+    const base = String(url || '').replace(/\/+$/, '');
+    const res = await fetch(base + '/session', {
+      method: 'GET', headers: { accept: 'application/json' }, cache: 'no-store',
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined
+    });
+    if (!res.ok) throw Error('session-' + res.status);
+    const d = await res.json();
+    if (!d || !d.token) throw Error('session-empty');
+    __sess = { token: d.token, exp: now + (Number(d.expires_in) || 3600) * 1000 };
+    return __sess.token;
+  }
+
   async function call(opts) {
     const url = base(opts.url);
     if (!url) throw makeErr('no-worker');
 
-    const headers = { authorization: 'Bearer ' + (opts.key || '') };
+    const headers = { authorization: 'Bearer ' + await authToken(url) };
     if (opts.body) headers['Content-Type'] = 'application/json';
 
     let res;
@@ -3751,7 +2950,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     try {
       res = await fetch(url + '/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + (opts.key || '') },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + await authToken(url) },
         body: JSON.stringify({
           conversation_id: opts.conversationId || '',
           message: opts.message || '',
@@ -3889,7 +3088,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     try {
       res = await fetch(url + '/stt', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + (opts.key || '') },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + await authToken(url) },
         body: JSON.stringify({ audio: opts.audio || '', mime: opts.mime || 'audio/wav' }),
         signal: opts.signal
       });
@@ -3968,7 +3167,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   function originOf(s) {
     const url = new URL(s.workerUrl || '');
     const loopback = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if ((!loopback && url.protocol !== 'https:') || url.username || url.password || url.search || url.hash || !s.workerKey) throw Error();
+    if ((!loopback && url.protocol !== 'https:') || url.username || url.password || url.search || url.hash) throw Error();
     return url.href.replace(/\/+$/, '');
   }
 
@@ -3991,7 +3190,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   async function call(s, path, body) {
-    const headers = { authorization: 'Bearer ' + (s.workerKey || '') };
+    const headers = { authorization: 'Bearer ' + await authToken(originOf(s)) };
     if (body) headers['content-type'] = 'application/json';
     const res = await fetch(originOf(s) + path, {
       method: body ? 'POST' : 'GET', headers, redirect: 'error', cache: 'no-store',
@@ -4013,18 +3212,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return previous.length === key.length && key.every((v, i) => previous[i] === v);
   }
 
-  // عدد الاشتراكات اللي السيرفر شايفها (أي حقل عددي معروف)
-  function serverSubs(data) {
-    if (!data) return null;
-    const keys = ['subscribers', 'subscriptions', 'total', 'count', 'subs', 'devices'];
-    for (let i = 0; i < keys.length; i++) {
-      const v = data[keys[i]];
-      if (typeof v === 'number') return v;
-      if (Array.isArray(v)) return v.length;
-    }
-    return null;
-  }
-
   async function refresh() {
     if (busy) return;
     const problem = supported();
@@ -4036,11 +3223,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       const sub = await (await registration()).pushManager.getSubscription();
       if (busy) return;
       const active = Boolean(Notification.permission === 'granted' && sub && s.pushServer === base && s.pushEndpoint === sub.endpoint);
-      if (!active) return display('off', prompt, false);
-      let seen = null;
-      try { seen = serverSubs(await call(s, P.STATUS_PATH)); } catch (_) { seen = null; }
-      if (seen === 0) return display('warn', 'الجهاز متسجّل، بس السيرفر مش شايف الاشتراك. دوس «شغّل الإشعارات» تاني.', false);
-      display('on', seen ? 'الاشتراك متسجّل على السيرفر وعلى الجهاز ده.' : 'الاشتراك متسجّل على الجهاز ده.', true);
+      display(active ? 'on' : 'off', active ? 'الاشتراك متسجّل على الجهاز ده.' : prompt, active);
     } catch (_) { if (!busy) display('warn', 'اتأكد إن نسخة الويب مرفوعة كاملة وفيها ملف sw.js.', false); }
   }
 
@@ -4089,15 +3272,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       if (!sub) sub = await manager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       await call(s, P.SUBSCRIBE_PATH, { subscription: sub.toJSON() });
       S.saveSettings({ pushEndpoint: sub.endpoint, pushServer: base });
-      let seen = null;
-      try { seen = serverSubs(await call(s, P.STATUS_PATH)); } catch (_) { seen = null; }
-      if (seen === 0) {
-        display('warn', 'المتصفح سجّل، بس السيرفر مش شايف الاشتراك. جرّب تاني، ولو كررت راجع إعدادات الإشعارات على Cloudflare.', false);
-      } else if (seen) {
-        display('on', 'الاشتراك متسجّل على السيرفر. جرّب إشعار واتأكد إنه وصلك.', true);
-      } else {
-        display('on', 'السيرفر قبل الاشتراك. جرّب إشعار واتأكد إنه وصلك.', true);
-      }
+      display('on', 'الاشتراك متسجّل. جرّب إشعار واتأكد إنه وصلك.', true);
     } catch (error) { display('warn', issue(error), turnOff); }
     finally { busy = $('pushBtn').disabled = false; }
   }
@@ -5886,7 +5061,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         GH.addHistory(rec);
         showPublished(rec);
         renderPublishedList();
-        btn.textContent = 'اتنشر';
+        btn.textContent = 'اتنشر ✓';
         btn.disabled = true;
         toast(rec.pwa ? 'اتنشر — وبيتثبت على الموبايل' : 'اتنشر — بس شورت كات');
         statusDone('اتنشر');
@@ -6273,7 +5448,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     const head = document.createElement('div');
     head.className = 'app-head';
     head.innerHTML = '<span class="dot"></span><strong></strong><span class="tag">صورة</span>';
-    head.querySelector('strong').textContent = msg.image.prompt.split('\n')[0];
+    head.querySelector('strong').textContent = msg.image.prompt.split('\n')[0].slice(0, 60);
     card.appendChild(head);
 
     const body = document.createElement('div');
@@ -6386,77 +5561,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   const ART_RE = /```(app|site|file)[ \t]*([^\n]*)\n([\s\S]*?)```/g;
 
-  // 09:00 → 9:00 ص
-  function humanClock(at) {
-    const m = /^([0-9]{1,2}):([0-9]{2})$/.exec(String(at || ''));
-    if (!m) return String(at || '');
-    const h = parseInt(m[1], 10);
-    const ap = h < 12 ? 'ص' : 'م';
-    const h12 = h % 12 === 0 ? 12 : h % 12;
-    return h12 + ':' + m[2] + ' ' + ap;
-  }
-
-  // كارت مهمة مجدولة جوه الرد: بينشئها على الوركر فورًا
-  function taskCardEl(title, at, body) {
-    const card = document.createElement('div');
-    card.className = 'app-card task-card';
-    const head = document.createElement('div');
-    head.className = 'app-head';
-    head.innerHTML = '<span class="dot"></span><strong></strong><span class="tag">مهمة مجدولة</span>';
-    head.querySelector('strong').textContent = title;
-    card.appendChild(head);
-    const meta = document.createElement('div');
-    meta.className = 'task-body';
-    meta.textContent = 'كل يوم الساعة ' + humanClock(at);
-    card.appendChild(meta);
-    const st = document.createElement('p');
-    st.className = 'task-status';
-    st.textContent = 'بتتعمل…';
-    card.appendChild(st);
-    const T = window.MabniTasks;
-    if (!T) {
-      st.className = 'task-status warn';
-      st.textContent = 'مش قادر أوصل للمهام دلوقتي.';
-      return card;
-    }
-    T.add(body || title, 'daily@' + at).then(function () {
-      st.className = 'task-status ok';
-      st.textContent = 'المهمة اتعملت وهتتنفذ كل يوم الساعة ' + humanClock(at) + '، حتى لو التطبيق مقفول. تقدر تشوفها أو تحذفها من الإعدادات.';
-    }).catch(function (e) {
-      st.className = 'task-status warn';
-      st.textContent = 'مش قدرت أعمل المهمة (' + ((e && e.message) || 'خطأ') + '). جرّب تاني.';
-    });
-    return card;
-  }
-
-  function fillWithTasks(container, text) {
-    container.innerHTML = '';
-    const RE = /```task[ \t]*title="([^"]*)"[ \t]*at="([0-9]{1,2}:[0-9]{2})"[ \t]*\n([\s\S]*?)```/g;
-    let last = 0;
-    let m;
-    while ((m = RE.exec(text)) !== null) {
-      const before = text.slice(last, m.index);
-      if (before.trim()) {
-        const d = document.createElement('div');
-        d.className = 'md';
-        d.innerHTML = renderMarkdown(before.trim());
-        container.appendChild(d);
-      }
-      container.appendChild(taskCardEl(m[1].trim() || 'مهمة', m[2], m[3].trim()));
-      last = m.index + m[0].length;
-    }
-    const tail = text.slice(last);
-    if (tail.trim()) {
-      const d = document.createElement('div');
-      d.className = 'md';
-      d.innerHTML = renderMarkdown(tail.trim());
-      container.appendChild(d);
-    }
-  }
-
   function fillModelContent(container, text, prevArtifact) {
-    text = String(text == null ? '' : text);
-    if (text.indexOf('```task') !== -1) { fillWithTasks(container, text); return; }
     container.innerHTML = '';
     ART_RE.lastIndex = 0;
     let last = 0;
@@ -6541,24 +5646,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }
     }
     return wrap;
-  }
-
-  // اسم الموديل اللي رد فعلًا (لو السيرفر قاله)
-  function modelFromMeta(meta) {
-    if (!meta || typeof meta !== 'object') return '';
-    const keys = ['model', 'model_used', 'used_model', 'engine', 'modelName', 'model_name'];
-    for (let i = 0; i < keys.length; i++) {
-      const v = meta[keys[i]];
-      if (typeof v === 'string' && v.trim()) return v.trim();
-      if (v && typeof v === 'object' && typeof v.id === 'string' && v.id.trim()) return v.id.trim();
-    }
-    return '';
-  }
-
-  function usedModelLabel(id) {
-    const list = C.MODEL_CHOICES || [];
-    for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name;
-    return id;
   }
 
   // لو الموديل الحالي عليه ضغط، بنقترح واحد تاني متأكد إنه شغال
@@ -6664,7 +5751,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }
     });
     scrollToBottom(false);
-    renderDraftNotice();
   }
 
   function latestArtifactInChat() {
@@ -6792,94 +5878,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     closeDrawer();
     setMode('normal');
     $('composerInput').focus();
-  }
-
-  /* ---- مسودة الرد اللي اتقطع (ريلود وسط الرد) ---- */
-  const DRAFT_PREFIX = 'mabni.draft.';
-  let draftTimer = 0;
-  let continueTail = '';
-
-  function saveDraft(turn) {
-    if (!turn || !turn.conv) return;
-    const now = Date.now();
-    if (now - draftTimer < 900) return;
-    draftTimer = now;
-    const text = String(turn.acc || '');
-    if (!text.trim()) return;
-    try {
-      localStorage.setItem(DRAFT_PREFIX + turn.conv.id, JSON.stringify({ text: text, ts: now, conv: turn.conv.id }));
-    } catch (e) { /* ممتلئ */ }
-  }
-
-  function clearDraft(convId) {
-    const id = convId || (state.current && state.current.id);
-    if (!id) return;
-    try { localStorage.removeItem(DRAFT_PREFIX + id); } catch (e) { /* */ }
-  }
-
-  function readDraft() {
-    if (!state.current) return null;
-    try {
-      const raw = localStorage.getItem(DRAFT_PREFIX + state.current.id);
-      if (!raw) return null;
-      const d = JSON.parse(raw);
-      if (!d || !String(d.text || '').trim()) return null;
-      return d;
-    } catch (e) { return null; }
-  }
-
-  function continueDraft(d) {
-    if (!state.current) return;
-    clearDraft();
-    const partial = { role: 'model', text: d.text, ts: Date.now() - 1 };
-    state.current.messages.push(partial);
-    $('messages').appendChild(messageElement(partial, null));
-
-    const tail = String(d.text).slice(-900);
-    continueTail = tail;
-    const msg = {
-      role: 'user',
-      text: 'كمّل',
-      mode: 'normal',
-      ts: Date.now(),
-      files: '[الرد اللي قبله اتقطع في النص. الجزء الأخير اللي اتكتب:]\n' + tail +
-        '\n\n[كمّل من آخر نقطة بالظبط، متبدأش من الأول ومتعيدش اللي اتكتب.]',
-      attachments: []
-    };
-    state.current.messages.push(msg);
-    $('emptyState').classList.add('hidden');
-    $('messages').appendChild(messageElement(msg));
-    scrollToBottom(true);
-    persistCurrent();
-    state.lastKind = 'chat';
-    startTurn(msg, []);
-  }
-
-  function renderDraftNotice() {
-    const host = $('messages');
-    if (!host) return;
-    const old = host.querySelector('.draft-cut');
-    if (old) old.remove();
-    const d = readDraft();
-    if (!d) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'msg msg-model draft-cut';
-    const body = document.createElement('div');
-    body.className = 'md';
-    body.innerHTML = renderMarkdown(d.text);
-    wrap.appendChild(body);
-    const note = document.createElement('div');
-    note.className = 'turn-stopped';
-    note.textContent = 'الرد ده اتقطع لأن الصفحة عملت ريلود وهو بيكتب.';
-    wrap.appendChild(note);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn ghost small draft-continue';
-    btn.textContent = 'كمّل الرد';
-    btn.addEventListener('click', function () { continueDraft(d); });
-    wrap.appendChild(btn);
-    host.appendChild(wrap);
-    scrollToBottom(false);
   }
 
   async function openConversation(id) {
@@ -7355,7 +6353,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (i !== -1) state.turns.splice(i, 1);
     const last = state.turns[state.turns.length - 1];
     state.controller = last ? last.controller : null;
-    if (!state.turns.length) clearDraft(turn && turn.conv && turn.conv.id);
   }
 
   // فقاعة «بيشتغل» ومعاها زرار وقف خاص بيها هي بس
@@ -7391,7 +6388,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   function paintTurn(turn) {
-    saveDraft(turn);
     const now = Date.now();
     if (now - turn.lastPaint < 80) return;
     turn.lastPaint = now;
@@ -7534,18 +6530,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }
 
       turn.acc = result.text;
-      if (continueTail) {
-        const probe = String(continueTail).trim().slice(-80);
-        if (probe && String(turn.acc).trim().indexOf(probe) === 0) {
-          turn.acc = String(turn.acc).trim().slice(probe.length).trim();
-        }
-        continueTail = '';
-      }
-      const used = modelFromMeta(result && result.meta);
-      if (used && used !== state.settings.model) {
-        turn.notice = 'الرد ده جاي من موديل «' + usedModelLabel(used) + '» بدل «' +
-          usedModelLabel(state.settings.model) + '» لأنه مش متاح دلوقتي.';
-      }
     } catch (err) {
       if (err && err.code === 'truncated' && err.partial) {
         turn.acc = err.partial;
@@ -7561,16 +6545,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         if (!String(turn.acc || '').trim() && turn.el && turn.el.parentNode) {
           const note = document.createElement('div');
           note.className = 'turn-stopped';
-          note.textContent = 'الرد ده اتوقف.';
+          note.textContent = 'الرد اتوقف';
           turn.el.replaceWith(note);
         } else {
-          const stopped = commitTurn(turn);
-          if (stopped && stopped.parentNode) {
-            const note = document.createElement('div');
-            note.className = 'turn-stopped';
-            note.textContent = 'الرد ده اتوقف في النص.';
-            stopped.insertAdjacentElement('afterend', note);
-          }
+          commitTurn(turn);
         }
         dropTurn(turn);
         syncStreamingUi();
@@ -7589,13 +6567,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       return;
     }
 
-    const doneEl = commitTurn(turn);
-    if (turn.notice && doneEl && doneEl.parentNode) {
-      const note = document.createElement('div');
-      note.className = 'model-note';
-      note.textContent = turn.notice;
-      doneEl.insertAdjacentElement('afterend', note);
-    }
+    commitTurn(turn);
     dropTurn(turn);
     syncStreamingUi();
     scrollToBottom(true);
@@ -8138,7 +7110,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
       const tick = document.createElement('span');
       tick.className = 'tick';
-      tick.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg>';
+      tick.textContent = '✓';
 
       const text = document.createElement('span');
       text.className = 'opt-text';
@@ -8514,445 +7486,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   };
 })();
 
-</script>
-
-<script>
-/* ===== حالة GitHub: من التوكن المحفوظ فعلًا، مش علامة على الجهاز ===== */
-(function () {
-  var SETTINGS_KEY = 'mabni.settings.v1';
-  var CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg>';
-
-  function savedToken() {
-    try {
-      var s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
-      return String(s.githubToken || '').trim();
-    } catch (e) { return ''; }
-  }
-
-  function paint() {
-    var rows = document.querySelectorAll('.conn-row');
-    for (var i = 0; i < rows.length; i++) {
-      var on = rows[i].getAttribute('data-conn') === 'github' && savedToken().length > 0;
-      var pill = rows[i].querySelector('[data-role="pill"]');
-      rows[i].classList.toggle('connected', on);
-      rows[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (pill) {
-        pill.className = 'conn-pill' + (on ? ' on' : '');
-        pill.innerHTML = on ? CHECK + '<span>متوصل</span>' : 'وصل';
-      }
-    }
-  }
-
-  // الضغط على الصف بيفتح مكان التوكن نفسه (صف «النشر على لينك»)
-  var rows = document.querySelectorAll('.conn-row');
-  for (var k = 0; k < rows.length; k++) {
-    rows[k].addEventListener('click', function () {
-      var pub = document.getElementById('pubRow');
-      if (pub) pub.click();
-    });
-  }
-
-  paint();
-  var tok = document.getElementById('ghTokenInput');
-  if (tok) { tok.addEventListener('change', paint); tok.addEventListener('blur', paint); }
-  var sheet = document.getElementById('settingsSheet');
-  if (sheet && window.MutationObserver) {
-    new MutationObserver(paint).observe(sheet, { attributes: true, attributeFilter: ['class'] });
-  }
-  setInterval(paint, 1500);
-
-  /* --- صف «النشر على لينك» --- */
-  var row = document.getElementById('pubRow');
-  var sheet = document.getElementById('publishSheet');
-  if (row && sheet) {
-    var closeBtn = document.getElementById('pubClose');
-    var saveBtn = document.getElementById('pubSave');
-    var value = document.getElementById('pubRowValue');
-
-    function paintPub() {
-      var ti = document.getElementById('ghTokenInput');
-      if (value) value.textContent = (ti && ti.value.trim()) ? 'متظبط' : '';
-    }
-    function open() { paintPub(); sheet.classList.remove('hidden'); }
-    function close() { sheet.classList.add('hidden'); }
-
-    row.addEventListener('click', open);
-    if (closeBtn) closeBtn.addEventListener('click', close);
-    sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
-    if (saveBtn) saveBtn.addEventListener('click', function () {
-      var mainSave = document.getElementById('saveKeyBtn');
-      if (mainSave) mainSave.click();
-      close();
-      paintPub();
-    });
-  }
-
-  setTimeout(function () { paint(); paintPub(); }, 300);
-  paint();
-  paintPub();
-})();
-</script>
-
-<script>
-/* ===== كارت «اليوم» ===== */
-(function () {
-  var DAILY_URL = 'https://mabni.badr-ahmed-as55.workers.dev/daily';
-  var DAILY_KEY = 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX';
-  var KEY = 'mabni.daily.v2';
-  var REFRESH_MS = 15 * 60 * 1000;
-
-  var card = document.getElementById('todayCard');
-  if (!card) return;
-  var elUsd = document.getElementById('todayUsd');
-  var elGold = document.getElementById('todayGold');
-  var elCity = document.getElementById('todayCity');
-  var elTemp = document.getElementById('todayTemp');
-  var elTime = document.getElementById('todayTime');
-  var elNote = document.getElementById('todayNote');
-  var elNews = document.getElementById('todayNews');
-  var wUsd = document.getElementById('todayUsdWrap');
-  var wGold = document.getElementById('todayGoldWrap');
-  var wWeather = document.getElementById('todayWeatherWrap');
-  var row1 = document.getElementById('todayRow1');
-  var row2 = document.getElementById('todayRow2');
-
-  var CITIES = {
-    cairo: { name: 'القاهرة', lat: 30.0444, lon: 31.2357 },
-    ismailia: { name: 'الإسماعيلية', lat: 30.5965, lon: 32.2715 }
-  };
-
-  function show(el, on) { if (el) el.classList.toggle('hidden', !on); }
-  function two(n) { return (n < 10 ? '0' : '') + n; }
-
-  function fmtClock(ts) {
-    var d = new Date(ts);
-    var h = d.getHours();
-    var suffix = h < 12 ? 'ص' : 'م';
-    var h12 = h % 12; if (h12 === 0) h12 = 12;
-    return h12 + ':' + two(d.getMinutes()) + ' ' + suffix;
-  }
-
-  function num(v, decimals) {
-    if (v == null || v === '') return '';
-    var n = Number(v);
-    if (!isFinite(n)) return '';
-    var d = (decimals == null) ? (n % 1 === 0 ? 0 : 2) : decimals;
-    return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-  }
-
-  function savedCity() {
-    try { return localStorage.getItem('mabni.daily.city') || ''; } catch (e) { return ''; }
-  }
-
-  function pickCity(weather) {
-    if (!weather) return null;
-    var key = savedCity() === 'ismailia' ? 'ismailia' : 'cairo';
-    var w = weather[key] || weather.cairo || weather.ismailia;
-    if (!w) return null;
-    return { name: CITIES[key] ? CITIES[key].name : '', temp: w.temp, condition: w.condition };
-  }
-
-  /* بتحوّل رد /daily لشكل الكارت — أي حقل ناقص أو واقع في errors بيتشال */
-  function mapDaily(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-    var errs = raw.errors || {};
-    var d = { updatedAt: Date.parse(raw.generated_at) || Date.now(), news: [] };
-
-    var u = raw.usd_egp;
-    if (u && !errs.usd_egp) {
-      var market = (u.market != null) ? u.market : u.official;
-      if (market != null) d.usd = market;
-    }
-
-    var g = raw.gold;
-    if (g && !errs.gold) {
-      var gram = (g.g21 != null) ? g.g21 : g.g24;
-      if (gram != null) d.gold = gram;
-    }
-
-    if (raw.weather && !errs.weather) {
-      var c = pickCity(raw.weather);
-      if (c && c.temp != null) { d.city = c.name; d.temp = c.temp; d.note = c.condition || ''; }
-    }
-
-    if (raw.news && !errs.news && raw.news.length) {
-      for (var i = 0; i < raw.news.length && d.news.length < 3; i++) {
-        var n = raw.news[i];
-        if (n && n.title) d.news.push({ title: n.title, source: n.source || '', link: n.link || '' });
-      }
-    }
-    return d;
-  }
-
-  function paint(d) {
-    if (!d) return;
-    var any = false;
-
-    if (d.usd != null) { elUsd.textContent = num(d.usd); show(wUsd, true); any = true; } else { show(wUsd, false); }
-    if (d.gold != null) { elGold.textContent = num(d.gold); show(wGold, true); any = true; } else { show(wGold, false); }
-    show(row1, d.usd != null || d.gold != null);
-
-    if (d.temp != null) {
-      if (d.city) elCity.textContent = d.city;
-      elTemp.textContent = num(d.temp, 0) + '°';
-      elNote.textContent = d.note || '';
-      show(wWeather, true); show(row2, true); any = true;
-    } else { show(row2, false); }
-
-    elNews.innerHTML = '';
-    if (d.news && d.news.length) {
-      for (var i = 0; i < d.news.length; i++) {
-        var it = d.news[i];
-        var a = document.createElement('a');
-        a.className = 'today-news-item';
-        if (it.link) { a.href = it.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
-        var t = document.createElement('span');
-        t.className = 'today-news-title';
-        t.textContent = it.title;
-        a.appendChild(t);
-        if (it.source) {
-          var src = document.createElement('span');
-          src.className = 'today-news-src';
-          src.textContent = it.source;
-          a.appendChild(src);
-        }
-        elNews.appendChild(a);
-      }
-      show(elNews, true); any = true;
-    } else { show(elNews, false); }
-
-    if (!any) { card.classList.add('hidden'); return; }
-
-    elTime.textContent = d.updatedAt ? 'آخر تحديث ' + fmtClock(d.updatedAt) : '';
-    card.classList.remove('hidden');
-    card.classList.toggle('is-stale', !!d.updatedAt && (Date.now() - d.updatedAt > 3 * REFRESH_MS));
-  }
-
-  function readCache() {
-    try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
-  }
-
-  function saveCache(raw) {
-    try { localStorage.setItem(KEY, JSON.stringify(raw)); } catch (e) {}
-  }
-
-  function refresh() {
-    if (!DAILY_URL || !DAILY_KEY) return;
-    fetch(DAILY_URL, { headers: { accept: 'application/json', authorization: 'Bearer ' + DAILY_KEY } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (raw) {
-        if (!raw) return;
-        saveCache(raw);
-        paint(mapDaily(raw));
-      })
-      .catch(function () {});
-  }
-
-  /* لو المستخدم سمح بالموقع قبل كده، بنختار أقرب مدينة من غير أي طلب إذن */
-  function locateOnce() {
-    if (!navigator.permissions || !navigator.geolocation) return;
-    navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
-      if (p.state !== 'granted') return;
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        var lat = pos.coords.latitude, lon = pos.coords.longitude;
-        function dist(a, b, c, d) {
-          var x = (c - a) * 111, y = (d - b) * 111 * Math.cos(a * Math.PI / 180);
-          return Math.sqrt(x * x + y * y);
-        }
-        var dc = dist(lat, lon, CITIES.cairo.lat, CITIES.cairo.lon);
-        var di = dist(lat, lon, CITIES.ismailia.lat, CITIES.ismailia.lon);
-        var city = di < dc ? 'ismailia' : 'cairo';
-        try { localStorage.setItem('mabni.daily.city', city); } catch (e) {}
-        var c = readCache();
-        if (c) paint(mapDaily(c));
-      }, function () {}, { maximumAge: 600000, timeout: 5000 });
-    }).catch(function () {});
-  }
-
-  var cached = readCache();
-  if (cached) paint(mapDaily(cached));
-  locateOnce();
-  refresh();
-  setInterval(refresh, REFRESH_MS);
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) {
-      var c = readCache();
-      var at = c ? (Date.parse(c.generated_at) || 0) : 0;
-      if (!c || Date.now() - at > REFRESH_MS) refresh();
-    }
-  });
-
-  /* للاختبار بس */
-  window.__today = paint;
-})();
-</script>
-
-<script>
-/* ===== سطر الحالة تحت الاسم: بدر بيعمل إيه دلوقتي ===== */
-(function () {
-  var sub = document.getElementById('convSub');
-  if (!sub) return;
-
-  var desc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
-  var lastApp = sub.textContent;
-  var act = null;
-
-  Object.defineProperty(sub, 'textContent', {
-    configurable: true,
-    get: function () { return desc.get.call(sub); },
-    set: function (v) { lastApp = v; desc.set.call(sub, act || v); }
-  });
-
-  function apply() {
-    desc.set.call(sub, act || lastApp);
-    sub.classList.toggle('is-act', !!act);
-  }
-
-  window.__activity = function (text) { act = text || null; apply(); };
-
-  window.MABNI_ACT = {
-    typing: 'بيكتب',
-    thinking: 'بيفكر',
-    searching: 'بيدوّر',
-    building: 'بيبني تطبيق',
-    publishing: 'بينشر على لينك',
-    reading: 'بيقرا',
-    listening: 'بيسمع'
-  };
-})();
-</script>
-
-<script>
-/* ===== المهام المجدولة (بتتحفظ على الوركر) ===== */
-(function () {
-  var CFG = window.MABNI && window.MABNI.CONFIG ? window.MABNI.CONFIG : {};
-
-  function settings() {
-    try { return JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) { return {}; }
-  }
-  function creds() {
-    var s = settings();
-    return {
-      url: String(s.workerUrl || CFG.WORKER_URL || '').replace(/\/+$/, ''),
-      key: String(s.workerKey || CFG.WORKER_KEY || '')
-    };
-  }
-  function req(path, opts) {
-    opts = opts || {};
-    var a = creds();
-    if (!a.url || !a.key) return Promise.reject(new Error('مفيش اتصال بالسيرفر'));
-    return fetch(a.url + path, {
-      method: opts.method || 'GET',
-      headers: { authorization: 'Bearer ' + a.key, 'Content-Type': 'application/json' },
-      body: opts.body ? JSON.stringify(opts.body) : undefined
-    }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    });
-  }
-
-  window.MabniTasks = {
-    list: function () { return req('/tasks').then(function (d) { return (d && d.tasks) || []; }); },
-    add: function (text, schedule) { return req('/tasks', { method: 'POST', body: { task: text, schedule: schedule, notify: 1 } }); },
-    del: function (id) { return req('/tasks/' + encodeURIComponent(id), { method: 'DELETE' }); }
-  };
-
-  function humanSchedule(s) {
-    var m = /^daily@(\d{1,2}):(\d{2})$/.exec(String(s || ''));
-    if (!m) return String(s || '');
-    var h = parseInt(m[1], 10), mi = m[2];
-    var ap = h < 12 ? 'ص' : 'م';
-    var h12 = h % 12; if (h12 === 0) h12 = 12;
-    return 'كل يوم ' + h12 + ':' + mi + ' ' + ap;
-  }
-
-  var row = document.getElementById('tasksRow');
-  var sheet = document.getElementById('tasksSheet');
-  var listEl = document.getElementById('tasksList');
-  var emptyEl = document.getElementById('tasksEmpty');
-  var rowValue = document.getElementById('tasksRowValue');
-
-  function renderTasks() {
-    if (!listEl) return;
-    listEl.innerHTML = '';
-    var loading = document.createElement('li');
-    loading.className = 'task-item';
-    loading.innerHTML = '<div class="task-main"><span class="task-when">بيحمّل…</span></div>';
-    listEl.appendChild(loading);
-
-    window.MabniTasks.list().then(function (items) {
-      listEl.innerHTML = '';
-      if (rowValue) rowValue.textContent = items.length ? (items.length + ' مهمة') : '';
-      if (emptyEl) {
-        emptyEl.classList.toggle('hidden', items.length > 0);
-        emptyEl.textContent = 'مفيش مهام لحد دلوقتي. قول لمبني «كل يوم ٩ الصبح ابعتلي ملخص» وهو هيعملها.';
-      }
-      items.forEach(function (t) {
-        var li = document.createElement('li');
-        li.className = 'task-item';
-        var main = document.createElement('div');
-        main.className = 'task-main';
-        var ti = document.createElement('span');
-        ti.className = 'task-title';
-        ti.textContent = t.task || 'مهمة';
-        var wh = document.createElement('span');
-        wh.className = 'task-when';
-        wh.textContent = humanSchedule(t.schedule) + (t.enabled ? '' : ' · متوقفة');
-        main.appendChild(ti);
-        main.appendChild(wh);
-        if (t.last_result) {
-          var lr = document.createElement('span');
-          lr.className = 'task-last';
-          lr.textContent = 'آخر نتيجة: ' + String(t.last_result).slice(0, 140);
-          main.appendChild(lr);
-        } else if (t.last_run_human) {
-          var lh = document.createElement('span');
-          lh.className = 'task-last';
-          lh.textContent = t.last_run_human;
-          main.appendChild(lh);
-        }
-        var del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'task-del';
-        del.textContent = 'حذف';
-        del.addEventListener('click', function () {
-          del.disabled = true;
-          del.textContent = 'بيحذف…';
-          window.MabniTasks.del(t.id).then(renderTasks).catch(function () {
-            del.disabled = false;
-            del.textContent = 'مش قدرت';
-          });
-        });
-        li.appendChild(main);
-        li.appendChild(del);
-        listEl.appendChild(li);
-      });
-    }).catch(function () {
-      listEl.innerHTML = '';
-      if (emptyEl) {
-        emptyEl.classList.remove('hidden');
-        emptyEl.textContent = 'مش قادر أجيب المهام دلوقتي. اتأكد إن التطبيق متوصل بالسيرفر.';
-      }
-    });
-  }
-
-  if (row && sheet) {
-    row.addEventListener('click', function () {
-      sheet.classList.remove('hidden');
-      renderTasks();
-    });
-    var closeBtn = document.getElementById('tasksClose');
-    if (closeBtn) closeBtn.addEventListener('click', function () { sheet.classList.add('hidden'); });
-    sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.add('hidden'); });
-    var settingsSheet = document.getElementById('settingsSheet');
-    if (settingsSheet && window.MutationObserver) {
-      new MutationObserver(function () {
-        if (!settingsSheet.classList.contains('hidden')) renderTasks();
-      }).observe(settingsSheet, { attributes: true, attributeFilter: ['class'] });
-    }
-  }
-  renderTasks();
-})();
 </script>
 </body>
 </html>
