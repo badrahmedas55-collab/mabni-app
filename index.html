@@ -2722,6 +2722,84 @@ button:focus-visible, .set-item:focus-visible, .conv-item:focus-visible,
 .thinking.calm .think-ring { border-top-color: var(--muted-2); }
 .think-text { transition: opacity 220ms var(--ease); }
 .think-text.swap { opacity: 0; }
+
+
+/* ---------- ثيم الشات الجديد: أسود، فقاعات كبيرة، مسافات واسعة ---------- */
+
+:root {
+  --bg: #000;
+  --bg-soft: #050505;
+  --surface: #141414;
+  --surface-2: #1d1d1d;
+  --card: #121212;
+  --card-2: #1a1a1a;
+  --line: #262626;
+  --line-soft: #1a1a1a;
+  --text: #ffffff;
+  --muted: #a3a3a3;
+  --muted-2: #7a7a7a;
+  --bubble-user: #3a2a28;
+  --bubble-model: #2b2b2b;
+}
+
+body { background: #000; }
+
+/* مسافات أوسع بين الرسايل */
+.messages { padding: 16px 14px 10px; }
+.msg { margin-bottom: 14px; }
+
+/* فقاعة المستخدم: بني غامق، حواف دائرية كبيرة */
+.msg-user .bubble {
+  background: var(--bubble-user);
+  border: 0;
+  color: #fff;
+  padding: 12px 16px;
+  border-radius: 24px;
+  font-size: 16px;
+  line-height: 1.65;
+  max-width: 84%;
+}
+
+/* فقاعة الرد: فحمي — للنص العادي بس، الكروت والتطبيقات تفضل على الخلفية */
+.msg-model .md {
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.msg-model .md:not(:has(.artifact-card, .frame-wrap, .app-card, .artifact-body)) {
+  background: var(--bubble-model);
+  border-radius: 24px;
+  padding: 13px 16px;
+  max-width: 90%;
+}
+
+/* أزرار الهيدر دائرية كبيرة */
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #141414;
+  border: 1px solid #202020;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-btn:hover, .icon-btn:active { background: #1d1d1d; }
+
+/* الهيدر: عنوان في النص وأزرار دائرية على الجناب */
+.app-head, .chat-head { background: #000; }
+
+/* شريط الحالة: دائرة دوّارة صغيرة في النص */
+.status-bar { justify-content: center; }
+.status-bar .status-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid #3a3a3a; border-top-color: var(--accent);
+  animation: think-spin 0.85s linear infinite;
+}
+
+/* الكومبوزر: خلفية أغمق وحدود أنعم */
+.composer { background: #000; }
+.composer-box, .composer-inner { background: #141414; border-color: #232323; }
 </style>
 </head>
 <body>
