@@ -2,100 +2,133 @@
 <!-- مبني — نسخة ملف واحد. كل حاجة جواه، بيشتغل من غير سيرفر. -->
 <html lang="ar" dir="rtl">
 <head>
-
 <script>
-/* ===== توكن جلسة الوركر =====
-   الوركر من نسخة 1.9 بقى يرفض المفتاح القديم ويطلب توكن من /session.
-   الهوك ده بيجيب التوكن تلقائيًا وبيجدده لما ينتهي أو لما الرد يبقى 401. */
+/* ===== جهاز + توكن جلسة الوركر =====
+   الوركر بيسجّل الجهاز مرة واحدة (/device/register)، وبعد كده بيدي توكن من /session
+   بهيدرين x-device-id و x-device-key. التوكن بيتجدد كل ٤٥ دقيقة أو أول ما أي طلب يرجع 401. */
 (function () {
   var orig = window.fetch;
+  var DKEY = 'mabni.device.v1';
+  var REFRESH_MS = 45 * 60 * 1000;
   var cached = { token: '', exp: 0 };
-  var pending = null;
+  var pending = null;   // طلب توكن شغال
+  var regging = null;   // طلب تسجيل شغال
+  var mem = null;       // لو localStorage مقفول
 
   function cfg() {
     var c = (window.MABNI && window.MABNI.CONFIG) || {};
     var st = {};
     try { st = JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) {}
-    return {
-      url: String(st.workerUrl || c.WORKER_URL || '').replace(/\/+$/, ''),
-      key: String(st.workerKey || c.WORKER_KEY || '')
-    };
+    return { url: String(st.workerUrl || c.WORKER_URL || '').replace(/\/+$/, '') };
   }
 
-  // 2.0: هوية الجهاز — مرة واحدة في المتصفح، ومربوطة بالتوكن
-  function device() {
-    var DK = 'mabni.device.v1';
-    try {
-      var d = JSON.parse(localStorage.getItem(DK) || 'null');
-      if (d && d.id && d.key) return d;
-    } catch (e) {}
-    function rnd(n) {
-      var a = new Uint8Array(n);
-      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
-      else for (var i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
-      var out = '';
-      for (var k = 0; k < a.length; k++) out += ('0' + a[k].toString(16)).slice(-2);
-      return out;
-    }
-    var made = { id: rnd(12), key: rnd(32) };
-    try { localStorage.setItem(DK, JSON.stringify(made)); } catch (e) {}
-    return made;
+  function hex(n) {
+    var a = new Uint8Array(n), i, s = '';
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+    else for (i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+    for (i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+    return s;
   }
 
-  function deviceHeaders() {
-    var d = device();
-    return { 'x-device-id': d.id, 'x-device-key': d.key };
+  function deviceName() {
+    var ua = (navigator && navigator.userAgent) || '';
+    var os = /iPhone/.test(ua) ? 'آيفون'
+      : /iPad/.test(ua) ? 'آيباد'
+      : /Android/.test(ua) ? 'أندرويد'
+      : /Macintosh|Mac OS/.test(ua) ? 'ماك'
+      : /Windows/.test(ua) ? 'ويندوز'
+      : /Linux/.test(ua) ? 'لينكس' : 'جهاز';
+    var br = /Edg\//.test(ua) ? 'Edge'
+      : /OPR\//.test(ua) ? 'Opera'
+      : /Firefox\//.test(ua) ? 'Firefox'
+      : /Chrome\//.test(ua) ? 'Chrome'
+      : /Safari\//.test(ua) ? 'Safari' : '';
+    return (br ? br + ' · ' : '') + os;
   }
 
-  async function registerDevice() {
-    var d = device();
+  function read() {
+    if (mem) return mem;
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) {}
+    if (d && d.id && d.key) { mem = d; return d; }
+    d = { id: hex(12), key: hex(32), name: deviceName(), status: '' };
+    write(d);
+    return d;
+  }
+  function write(d) {
+    mem = d;
+    try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function register() {
+    if (regging) return regging;
+    var d = read();
     var c = cfg();
-    if (!c.url) return 'no-worker';
-    try {
-      var r = await orig.call(window, c.url + '/device/register', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ device_id: d.id, device_key: d.key, name: (navigator.userAgent || '').slice(0, 50) })
+    if (!c.url) return Promise.reject(new Error('no-worker'));
+    regging = orig.call(window, c.url + '/device/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ device_id: d.id, device_key: d.key, name: d.name || deviceName() })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j || j.ok === false) throw new Error('device-' + r.status);
+        d.status = j.status || 'active';
+        d.first = !!j.first;
+        write(d);
+        return d;
       });
-      var j = await r.json();
-      return String((j && j.status) || 'unknown');
-    } catch (e) { return 'error'; }
+    }).catch(function (e) { regging = null; throw e; });
+    return regging;
   }
-
-  window.MABNI = window.MABNI || {};
-  window.MABNI.deviceId = function () { return device().id; };
 
   function getToken(force) {
     if (!force && cached.token && Date.now() < cached.exp) return Promise.resolve(cached.token);
     if (pending) return pending;
     var c = cfg();
     if (!c.url) return Promise.reject(new Error('no-worker'));
-    pending = registerDevice().then(function (st) {
-      if (st !== 'active') throw new Error('device-' + st);
+    pending = register().then(function (d) {
       return orig.call(window, c.url + '/session', {
         method: 'GET',
-        headers: deviceHeaders()
+        headers: { 'x-device-id': d.id, 'x-device-key': d.key }
       });
     }).then(function (r) {
       if (!r.ok) throw new Error('session-' + r.status);
       return r.json();
-    }).then(function (d) {
-      cached.token = String((d && d.token) || '');
-      var ttl = Number((d && d.expires_in) || 3600);
-      cached.exp = Date.now() + Math.max(60, ttl - 120) * 1000;
+    }).then(function (j) {
+      cached.token = String((j && j.token) || '');
+      cached.exp = Date.now() + REFRESH_MS;
       pending = null;
       return cached.token;
     }).catch(function (e) { pending = null; throw e; });
     return pending;
   }
 
+  function forget() {
+    cached.token = '';
+    cached.exp = 0;
+  }
+
   window.MABNI = window.MABNI || {};
   window.MABNI.getSession = function () { return getToken(false); };
+  window.MABNI.sessionForget = forget;
+  window.MABNI.device = function () {
+    var d = read();
+    return { id: d.id, name: d.name, status: d.status || '' };
+  };
+  // بيسأل الوركر تاني عن حالة الجهاز (بيستخدمه زر «اسمح» والاستنى)
+  window.MABNI.deviceRefresh = function () {
+    forget();
+    return register().then(function (d) {
+      if (d.status === 'active') return getToken(true).then(function () { return d; });
+      return d;
+    });
+  };
 
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : ((input && input.url) || '');
     var c = cfg();
-    if (!c.url || url.indexOf(c.url) !== 0 || url.indexOf('/session') !== -1) {
+    if (!c.url || url.indexOf(c.url) !== 0 ||
+        url.indexOf('/session') !== -1 || url.indexOf('/device/register') !== -1) {
       return orig.apply(window, arguments);
     }
     init = init || {};
@@ -104,10 +137,16 @@
       h.set('authorization', 'Bearer ' + tok);
       return orig.call(window, input, Object.assign({}, init, { headers: h }));
     }
-    return getToken(false).then(withToken).then(function (res) {
+    function legacy() { return orig.call(window, input, init); }
+    return getToken(false).then(function (tok) {
+      if (!tok) return legacy();
+      return withToken(tok);
+    }).then(function (res) {
       if (res.status !== 401) return res;
-      return getToken(true).then(withToken);
-    });
+      return getToken(true).then(function (tok) {
+        return tok ? withToken(tok) : legacy();
+      }).catch(legacy);
+    }).catch(legacy);
   };
 })();
 </script>
@@ -2556,6 +2595,30 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
   padding: 2px 0;
   line-height: 1.6;
 }
+
+/* ---------- الأجهزة المسموح لها ---------- */
+.dev-acts { display: flex; gap: 8px; flex: 0 0 auto; }
+
+.dev-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  min-height: 30px;
+}
+.dev-btn.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.dev-btn.danger { color: var(--err); }
+.dev-btn:disabled { opacity: 0.5; }
+
+.set-value.warn { color: var(--warn); }
+.set-note.warn { color: var(--warn); }
+
+
+/* ---------- إصلاحات الـQA ---------- */
+.toast { z-index: 400; }
 </style>
 </head>
 <body>
@@ -2748,6 +2811,19 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
     </div>
 
     <div class="set-block">
+      <div class="set-block-title">الأجهزة</div>
+      <div class="set-card">
+        <button id="devicesRow" class="set-item" type="button">
+          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.4"></rect><path d="M11 18.2h2"></path></svg></span>
+          <span class="set-label">الأجهزة المسموح لها</span>
+          <span class="set-value" id="devicesRowValue"></span>
+          <span class="set-chev">›</span>
+        </button>
+      </div>
+      <p class="set-note">لو جهاز جديد طلب دخول، هيظهر هنا وتقدر تسمح له أو ترفضه.</p>
+    </div>
+
+    <div class="set-block">
       <div class="set-block-title">المهام المجدولة</div>
       <div class="set-card">
         <button id="tasksRow" class="set-item" type="button">
@@ -2812,7 +2888,6 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
       <p class="set-note" style="text-align:center">مبني — نسخة ١.٠</p>
     </div>
 
-    <!-- مش ظاهرة للمستخدم: بتغذّي منطق التطبيق بس (السيرفر والسر محفورين في الكود) -->
     <div class="hidden" aria-hidden="true">
       <input id="keyInput" type="password" dir="ltr" autocomplete="off" spellcheck="false">
       <button id="toggleKey" type="button"></button>
@@ -2877,6 +2952,20 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
   </div>
 </div>
 
+<div id="devicesSheet" class="sheet-backdrop hidden">
+  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="الأجهزة المسموح لها">
+    <div class="sheet-head set-head">
+      <button id="devicesClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
+      <span class="set-head-title">الأجهزة</span>
+    </div>
+    <div class="set-block">
+      <div class="set-card">
+        <ul id="devicesList" class="tasks-list"></ul>
+      </div>
+      <p id="devicesNote" class="set-note">دي الأجهزة اللي تقدر تفتح مبني. أي جهاز جديد بيقف هنا لحد ما تسمح له.</p>
+    </div>
+  </div>
+</div>
 <div id="modelSheet" class="sheet-backdrop hidden model-sheet">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modelTitle">
     <div class="sheet-head">
@@ -2896,7 +2985,7 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
     </div>
 
     <p class="hint" style="font-size:13.5px;color:var(--muted);margin-top:0">
-      أنا مساعد بالذكاء الاصطناعي جوه مبني، ومحادثاتك بتتحفظ على جهازك.
+      أنا مساعد بالذكاء الاصطناعي جوه مبني، ومحادثاتك بتتحفظ على السيرفر عشان تلاقيها من أي جهاز.
       عشان نكون واضحين من الأول، دي الحدود:
     </p>
 
@@ -2985,7 +3074,7 @@ window.MABNI.CONFIG = {
 
   // سيرفر مبني — متظبط هنا عشان التطبيق يشتغل من غير أي إعداد من المستخدم.
   WORKER_URL: 'https://mabni.badr-ahmed-as55.workers.dev',
-  WORKER_KEY: '',   // توكن جلسة بيتملى تلقائيًا من /session
+  WORKER_KEY: 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX',
 
   // طريق الصور الافتراضي: 'pollinations' (مجاني، من غير مفتاح) أو 'gemini' (مدفوع)
   IMAGE_ROUTE: 'pollinations',
@@ -3003,7 +3092,8 @@ window.MABNI.CONFIG = {
   // اختيارات الموديل اللي بتظهر في الإعدادات (زرار «الموديل»).
   // name = اللي المستخدم بيشوفه، id = اللي بيتبعت للسيرفر مع كل رسالة.
   MODEL_CHOICES: [
-    { id: 'gemini-helium', name: 'الموديل', desc: 'الموديل الشغال دلوقتي.' }
+    { id: 'gemini-helium', name: 'سريع', desc: 'ردود سريعة في المحادثة والأسئلة القصيرة.' },
+    { id: 'gemini-3.5-flash-lite', name: 'مهام يومية', desc: 'خفيف وثابت للمهام المتكررة والتلخيص والترتيب.' }
   ],
 
   // عنوان Gemini API
@@ -3052,20 +3142,6 @@ window.MABNI.CONFIG = {
     SW_PATH: './sw.js'
   }
 };
-
-  // 1.9.3: توكن جلسة قصير العمر بدل السر المشترك
-  (function () {
-    var base = String(window.MABNI.CONFIG.WORKER_URL || '').replace(/\/+$/, '');
-    async function boot() {
-      if (!base) return;
-      try {
-        var st = await window.MABNI.getSession();
-        if (st) window.MABNI.CONFIG.WORKER_KEY = st;
-      } catch (e) { /* نجرب تاني بعد شوية */ }
-    }
-    boot();
-    setInterval(boot, 45 * 60 * 1000);
-  })();
 
 </script>
 <script>
@@ -3120,8 +3196,139 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
 # اللي مش بتقدر تعمله
 - مفيش وصول لحسابات بدر ولا إيميله ولا ملفاته.
-- عندك بيانات حية: الدولار والدهب والبيتكوين والطقس والأخبار بتيجي مع الرسالة من الوركر لما السؤال يحتاجها. استخدم الأرقام اللي توصلك زي ما هي، ومتخترعش سعر ولا درجة حرارة من عندك.
+- مفيش عندك تصفح: معلوماتك من التدريب وممكن تكون قديمة — قول كده لو السؤال محتاج حاجة حديثة. أخبار الجو والدولار والذهب اللي في كارت «اليوم» بتيجي من الوركر مش منك، فمتقولش إنك جبتها.
 - بتشتغل في الخلفية: مهام مجدولة بتتنفذ من غير ما التطبيق يكون مفتوح، بس بترتيب من بدر.
+
+# الفيديو (لما الطلب فيه «فيديو»)
+- أي طلب فيه «فيديو» أو «كليب» أو «سجّل حركة»: طلّع صفحة فيها حركة على canvas + زر «نزّل الفيديو» بيسجّل بـ canvas.captureStream(30) و MediaRecorder وبينزّل ملف mp4 (أو webm لو المتصفح مش بيدعم mp4).
+- ابدأ من القالب ده بالظبط وعدّل عليه (الشكل، مدة التسجيل، النص).
+- لازم: زرار واضح، «بيتسجل…» لحد ما يخلص، والملف ينزل لوحده بعد التسجيل، وسطر يقول حجم الملف.
+- مفيش سيرفر ولا مكتبة خارجية — كله على جهاز المستخدم.
+
+\`\`\`html
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فيديو</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0c0e;color:#e8eef4;font-family:"SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;overscroll-behavior:none}
+  #wrap{position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column}
+  #stage{flex:1;position:relative;min-height:0}
+  canvas{display:block;width:100%;height:100%}
+  #bar{display:flex;align-items:center;gap:10px;padding:12px;background:#12151a;border-top:1px solid #232a33;flex-wrap:wrap}
+  button{font:inherit;min-height:48px;padding:12px 18px;border-radius:12px;border:0;background:#4fd1a5;color:#07231a;font-weight:700}
+  button:disabled{opacity:.55}
+  #state{font-size:13px;color:#9aa6b2;flex:1;min-width:140px}
+  #dl{display:none;text-decoration:none;background:#2b3945;color:#e8eef4;padding:12px 18px;border-radius:12px;min-height:48px;box-sizing:border-box;font-weight:700}
+  #dl.on{display:inline-block}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage"><canvas id="c"></canvas></div>
+  <div id="bar">
+    <button id="rec" type="button">نزّل الفيديو</button>
+    <span id="state">جاهز — اضغط الزرار وهيسجّل ٦ ثواني وينزّل الملف.</span>
+    <a id="dl" href="#" download="video.webm">تنزيل الملف</a>
+  </div>
+</div>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var c = document.getElementById('c');
+  var x = c.getContext('2d');
+  var btn = document.getElementById('rec');
+  var stateEl = document.getElementById('state');
+  var dl = document.getElementById('dl');
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var t0 = performance.now();
+  var SECONDS = 6;
+
+  function size() {
+    W = stage.clientWidth || window.innerWidth || 320;
+    H = stage.clientHeight || window.innerHeight || 480;
+    if (W < 40) W = window.innerWidth || 320;
+    if (H < 40) H = window.innerHeight || 480;
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(H * dpr);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', size);
+  window.addEventListener('load', size);
+  size();
+  setTimeout(size, 120);
+
+  function draw(t) {
+    if (W < 40 || H < 40) size();
+    var s = (t - t0) / 1000;
+    x.fillStyle = '#0b0c0e';
+    x.fillRect(0, 0, W, H);
+    for (var i = 0; i < 7; i++) {
+      var a = s * (0.4 + i * 0.12) + i;
+      var px = W / 2 + Math.cos(a) * (W * 0.28);
+      var py = H / 2 + Math.sin(a * 1.3) * (H * 0.24);
+      var r = 18 + i * 7;
+      x.beginPath();
+      x.arc(px, py, r, 0, Math.PI * 2);
+      x.fillStyle = 'hsla(' + (160 + i * 22) + ',70%,60%,0.75)';
+      x.fill();
+    }
+    x.fillStyle = '#e8eef4';
+    x.font = '600 20px system-ui, sans-serif';
+    x.textAlign = 'center';
+    x.fillText(s.toFixed(1) + 's', W / 2, H - 24);
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  function pickMime() {
+    var list = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < list.length; i++) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i];
+    }
+    return '';
+  }
+
+  btn.addEventListener('click', function () {
+    if (!c.captureStream || !window.MediaRecorder) {
+      stateEl.textContent = 'المتصفح ده مش بيدعم تسجيل الفيديو. جرّب من كروم.';
+      return;
+    }
+    btn.disabled = true;
+    dl.classList.remove('on');
+    stateEl.textContent = 'بيتسجل… استنى ' + SECONDS + ' ثواني.';
+    var stream = c.captureStream(30);
+    var mime = pickMime();
+    var rec;
+    try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+    catch (e) { stateEl.textContent = 'مش قادر أبدأ التسجيل على المتصفح ده.'; btn.disabled = false; return; }
+    var chunks = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      stream.getTracks().forEach(function (tr) { tr.stop(); });
+      var type = rec.mimeType || mime || 'video/webm';
+      var blob = new Blob(chunks, { type: type });
+      var url = URL.createObjectURL(blob);
+      var ext = type.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+      dl.href = url;
+      dl.download = 'video.' + ext;
+      dl.textContent = 'تنزيل الملف (' + Math.round(blob.size / 1024) + ' كيلو)';
+      dl.classList.add('on');
+      dl.click();
+      stateEl.textContent = 'خلص التسجيل — الملف ' + Math.round(blob.size / 1024) + ' كيلو.';
+      btn.disabled = false;
+      btn.textContent = 'سجّل تاني';
+    };
+    rec.start();
+    setTimeout(function () { if (rec.state !== 'inactive') rec.stop(); }, SECONDS * 1000);
+  });
+})();
+<\/script>
+</body>
+</html>
+\`\`\`
 
 # قالب اللعبة (لازم تبدأ منه)
 - أي لعبة: ابدأ من القالب ده بالظبط وعدّل عليه (الشكل، الأعداء، السرعة، الاسم). متشيلش: حلقة اللعب، الأعداء اللي بيتحركوا، زيادة النقاط، الأرواح، شاشة الخسارة، زر «العب تاني».
@@ -3268,6 +3475,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - لو الطلب لعبة: ارسم على canvas أو DOM بيملا عرض الشاشة (مش مربع صغير ثابت)، تحكم باللمس (أزرار كبيرة أو سحب) وبالكيبورد، زر إعادة، واللعبة بتوقف لما التاب يتقفل.
 - لو الطلب موقع: هيدر + أقسام + فوتر، وكل قسم بيتظبط على الموبايل.
 - لو الطلب أداة: الإدخال واضح، النتيجة بتظهر فورًا، وزر مسح.
+- لو الطلب آلة حاسبة: شبكة الأرقام ٣ أعمدة × ٤ صفوف بترتيب ثابت (7 8 9 / 4 5 6 / 1 2 3 / 0) وكل صف dir="ltr" جوه الصفحة العربي، وفاصلة عشرية، و«=» في صف كامل لوحدها أو آخر عمود، وممنوع ترتيب الأرقام بالعربي من اليمين.
 - قبل ما تبعت الكود، راجع بنفسك: هل بيملا الشاشة؟ هل فيه سكرول أفقي؟ هل كل زرار شغال؟
 
 # المهام المجدولة
@@ -3291,7 +3499,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - **تطبيق**: تطبيق ويب كامل في **ملف HTML واحد** → بلوك \`\`\`app title="اسم قصير"
 - **موقع**: موقع كامل بأقسامه في **ملف HTML واحد** → بلوك \`\`\`site title="اسم قصير"
 - **ملف**: مستند جاهز للتنزيل → بلوك \`\`\`file title="اسم قصير" ext="md"
-- **فيديو**: أي طلب فيه «فيديو» → صفحة HTML فيها الحركة على <canvas> + زر **«نزّل الفيديو»** بيسجّل بـ canvas.captureStream(30) و MediaRecorder وينزّل webm على الجهاز. مفيش رندر على الوركر.
 
 قبل بلوك التطبيق أو الموقع: جملة واحدة بالمصري تقول عملت إيه. بعد البلوك: ٣–٥ نقط قصيرة للاستخدام.
 
@@ -3303,13 +3510,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - الأيقونات: SVG جوه الملف أو إيموجي.
 - واجهة عربية RTL، موبايل أولًا، أزرار كبيرة، تباين واضح.
 - يشتغل فورًا من غير أي إعداد، والحفظ في localStorage.
-
-# الفيديو (لو الطلب فيه «فيديو»)
-- الحركة كلها على `<canvas>` واحد والرسم بـ requestAnimationFrame.
-- زر «نزّل الفيديو»: `const stream = canvas.captureStream(30); const rec = new MediaRecorder(stream, {mimeType: 'video/webm'});` تجمع `ondataavailable` في مصفوفة، وفي `onstop` تعمل Blob وتنزّله بـ `<a download>`.
-- لو الطلب مش محدد: زر «سجّل» و«وقّف»، ومدة ٥–١٠ ثواني، وقول إن الصيغة webm.
-- مفيش ffmpeg ولا رفع على سيرفر — كله في المتصفح.
-- لو MediaRecorder مش مدعوم، اعرض رسالة واضحة بدل ما تفشل بصمت.
 
 # تطبيقات الصور (لو الطلب «تطبيق يولّد صور من وصف»)
 - لازم تجيب صورة حقيقية من Pollinations — مجاني ومن غير مفتاح:
@@ -3368,6 +3568,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       const merged = Object.assign({}, DEFAULT_SETTINGS, saved);
       if (!merged.workerUrl) merged.workerUrl = DEFAULT_SETTINGS.workerUrl;
       if (!merged.workerKey) merged.workerKey = DEFAULT_SETTINGS.workerKey;
+      if (C.MODEL_CHOICES && !C.MODEL_CHOICES.some(function (m) { return m.id === merged.model; })) {
+        merged.model = C.MODEL;
+      }
       return merged;
     } catch (e) {
       return Object.assign({}, DEFAULT_SETTINGS);
@@ -4043,14 +4246,39 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return String(data.text == null ? '' : data.text);
   };
 
+  function mabniPendingDevice() {
+    let pending = false;
+    try {
+      const d = window.MABNI && window.MABNI.device ? window.MABNI.device() : null;
+      pending = Boolean(d && d.status === 'pending');
+    } catch (e) { pending = false; }
+    if (pending && !window.__mabniDeviceNudge) {
+      window.__mabniDeviceNudge = true;
+      const row = document.getElementById('devicesRow');
+      const sheet = document.getElementById('devicesSheet');
+      if (row && sheet) {
+        const s = document.getElementById('settingsSheet');
+        if (s) s.classList.remove('hidden');
+        sheet.classList.remove('hidden');
+      }
+    }
+    return pending;
+  }
+
   W.describeError = function (err) {
     const code = (err && err.code) || 'unknown';
     switch (code) {
       case 'no-worker':
         return { text: 'مفيش عنوان سيرفر متسجّل.', link: '', linkText: '' };
       case 'bad-key':
-        return { text: 'السر (المفتاح) اللي متسجّل مش مقبول للسيرفر. راجع الإعدادات.', link: '', linkText: '' };
+        if (mabniPendingDevice()) {
+          return { text: 'الجهاز ده لسه مستني موافقة. افتح مبني من جهاز مفعّل ووافق عليه من الإعدادات › الأجهزة.', link: '', linkText: '' };
+        }
+        return { text: 'مش قادر أوصل للسيرفر — افتح الإعدادات › الأجهزة وجرّب تاني.', link: '', linkText: '' };
       case 'network':
+        if (mabniPendingDevice()) {
+          return { text: 'الجهاز ده لسه مستني موافقة. افتح مبني من جهاز مفعّل ووافق عليه من الإعدادات › الأجهزة.', link: '', linkText: '' };
+        }
         return { text: 'مش قادر أوصل للسيرفر. اتأكد إن اللينك صح وإن النت شغال.', link: '', linkText: '' };
       case 'bad-response':
         return { text: 'السيرفر رد بشكل مش متوقع.', link: '', linkText: '' };
@@ -4626,8 +4854,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           link: '', linkText: ''
         };
       case 'network':
+        if (mabniPendingDevice()) {
+          return {
+            text: 'الجهاز ده لسه مستني موافقة. افتح مبني من جهاز مفعّل ووافق عليه من الإعدادات › الأجهزة.',
+            link: '', linkText: ''
+          };
+        }
         return {
-          text: 'مش قادر أوصل لخدمة Gemini. اتأكد إن النت شغال وجرّب تاني.',
+          text: 'مش قادر أوصل للسيرفر. اتأكد إن النت شغال وجرّب تاني.',
           link: '', linkText: ''
         };
       case 'busy':
@@ -5664,9 +5898,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   let toastTimer = null;
   function toast(text) {
     const box = $('toast');
-    box.innerHTML = '<span>' + escapeHtml(text) + '</span>';
-    box.classList.remove('hidden');
     clearTimeout(toastTimer);
+    box.classList.add('hidden');
+    box.innerHTML = '<span>' + escapeHtml(text) + '</span>';
+    void box.offsetWidth; /* بنعيد الحركة من الأول */
+    box.classList.remove('hidden');
     toastTimer = setTimeout(function () { box.classList.add('hidden'); }, 2800);
   }
 
@@ -6218,6 +6454,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
 
     function mount(v) {
+      Array.prototype.forEach.call(document.querySelectorAll('.frame-wrap'), function (n) {
+        if (!bodyHost.contains(n)) n.remove();
+      });
       bodyHost.innerHTML = '';
       frameWrapEl = null;
       closeBtnEl = null;
@@ -6237,7 +6476,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       const iframe = document.createElement('iframe');
       iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock');
       iframe.setAttribute('title', 'معاينة ' + v.title);
-      iframe.srcdoc = buildPreviewDoc(v.html);
+      const doc = buildPreviewDoc(v.html);
+      iframe.srcdoc = /^<!doctype/i.test(doc) ? doc : '<!DOCTYPE html>' + doc;
       frameWrap.appendChild(iframe);
 
       const closeBtn = document.createElement('button');
@@ -7069,6 +7309,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     state.conversations.forEach(function (conv) {
       const li = document.createElement('li');
       li.className = 'conv-item' + (conv.id === currentId ? ' active' : '');
+      li.setAttribute('role', 'button');
+      li.setAttribute('tabindex', '0');
+      li.setAttribute('aria-current', conv.id === currentId ? 'true' : 'false');
+      li.setAttribute('aria-label', conv.title + ' — ' + timeAgo(conv.updatedAt) + '، ' +
+        conv.count + ' رسالة' + (conv.id === currentId ? '، المحادثة المفتوحة' : ''));
+      li.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openConversation(conv.id); }
+      });
 
       const text = document.createElement('span');
       text.className = 'conv-text';
@@ -7672,7 +7920,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         continueTail = '';
       }
       const used = modelFromMeta(result && result.meta);
-      if (used && used !== state.settings.model) {
+      // الوركر بيحط سطر تغيير الموديل بنفسه — منكررش السطر مرتين
+      const workerSaidIt = /اتنقلت مؤقت|عليه ضغط|مش متاح دلوقتي/.test(String(result && result.text || ''));
+      if (used && used !== state.settings.model && !workerSaidIt) {
         turn.notice = 'الرد ده جاي من موديل «' + usedModelLabel(used) + '» بدل «' +
           usedModelLabel(state.settings.model) + '» لأنه مش متاح دلوقتي.';
       }
@@ -7828,6 +8078,30 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       return btoa(bin);
     }
 
+    let micTick = null;
+    let micStart = 0;
+
+    function stopMicTicker() {
+      if (micTick) { clearInterval(micTick); micTick = null; }
+      if (window.MABNI && window.MABNI.statusDone) window.MABNI.statusDone();
+    }
+
+    function startMicTicker() {
+      micStart = Date.now();
+      stopMicTicker();
+      const paint = function () {
+        const s = Math.floor((Date.now() - micStart) / 1000);
+        const mm = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+        if (window.MABNI && window.MABNI.setStatus) {
+          window.MABNI.setStatus('بسجّل صوت… ' + mm + ' — دوس تاني عشان أبعته');
+        }
+        const b = $('micBtn');
+        if (b) b.setAttribute('aria-label', 'وقّف التسجيل — سجّلت ' + mm);
+      };
+      paint();
+      micTick = setInterval(paint, 1000);
+    }
+
     function micState(on, busy) {
       const btn = $('micBtn');
       if (!btn) return;
@@ -7839,12 +8113,25 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     async function start() {
       if (!canRecord()) { toast('المتصفح ده مش بيسجّل صوت'); return; }
       if (!useWorker()) { toast('الصوت محتاج عنوان السيرفر والسر في الإعدادات'); return; }
+      if (!window.isSecureContext) {
+        toast('الميكروفون بيشتغل على لينك https بس');
+        return;
+      }
       try {
         micStream = await navigator.mediaDevices.getUserMedia({
           audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
         });
       } catch (e) {
-        toast('مش قادر أوصل للميكروفون — اسمح للموقع يستخدمه');
+        const n = (e && e.name) || '';
+        if (n === 'NotAllowedError' || n === 'SecurityError') {
+          toast('المتصفح رافض الميكروفون — دوس على علامة القفل جنب العنوان واسمح للميكروفون');
+        } else if (n === 'NotFoundError' || n === 'OverconstrainedError') {
+          toast('مفيش ميكروفون متوصل بالجهاز ده');
+        } else if (n === 'NotReadableError' || n === 'AbortError') {
+          toast('الميكروفون مشغول بتطبيق تاني — اقفله وجرّب تاني');
+        } else {
+          toast('مش قادر أشغّل الميكروفون — جرّب من متصفح تاني');
+        }
         return;
       }
       chunks = [];
@@ -7866,12 +8153,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       try { recorder.start(); } catch (e) { toast('مش قادر أبدأ التسجيل'); return; }
       recording = true;
       micState(true, false);
-      toast('بسجّل… دوس تاني عشان أبعته');
+      startMicTicker();
     }
 
     function stop() {
       if (!recording || !recorder) return;
       recording = false;
+      stopMicTicker();
       micState(false, true);
       try { recorder.stop(); } catch (e) { micState(false, false); }
     }
@@ -7905,11 +8193,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         await sendMessage();
       } catch (err) {
         const code = err && err.code;
-        if (code === 'worker-old') toast('السيرفر قديم — نزّل نسخة الوركر الجديدة');
+        if (mabniPendingDevice()) toast('الجهاز ده مستني موافقة — افتح الإعدادات › الأجهزة');
+        else if (code === 'worker-old') toast('السيرفر قديم — نزّل نسخة الوركر الجديدة');
+        else if (code === 'network') toast('مش قادر أوصل للسيرفر — اتأكد إن النت شغال وجرّب تاني');
         else if (code === 'too-big') toast('التسجيل طويل — سجّل أقل من دقيقة');
         else if (code === 'bad-key') toast('السر بتاع السيرفر غلط');
         else toast('مش عارف أفرّغ التسجيل دلوقتي');
       } finally {
+        stopMicTicker();
         micState(false, false);
       }
     }
@@ -8246,7 +8537,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return modelChoice(id).name;
   }
 
-  // بيرسم زرار «الموديل» في الإعدادات واختياراته التلاتة
+  // بيرسم زرار «الموديل» في الإعدادات واختياراته
   function renderModelPicker() {
     const list = C.MODEL_CHOICES || [];
     const current = modelChoice(state.settings.model);
@@ -8727,7 +9018,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 /* ===== كارت «اليوم» ===== */
 (function () {
   var DAILY_URL = 'https://mabni.badr-ahmed-as55.workers.dev/daily';
-  var DAILY_KEY = '';   // بيتاخد من توكن الجلسة
+  var DAILY_KEY = 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX';
   var KEY = 'mabni.daily.v2';
   var REFRESH_MS = 15 * 60 * 1000;
 
@@ -8867,9 +9158,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   function refresh() {
-    var tk = (window.MABNI && window.MABNI.CONFIG && window.MABNI.CONFIG.WORKER_KEY) || '';
-    if (!DAILY_URL || !tk) return;
-    fetch(DAILY_URL, { headers: { accept: 'application/json', authorization: 'Bearer ' + tk } })
+    if (!DAILY_URL || !DAILY_KEY) return;
+    fetch(DAILY_URL, { headers: { accept: 'application/json', authorization: 'Bearer ' + DAILY_KEY } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (raw) {
         if (!raw) return;
@@ -9083,6 +9373,221 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
   }
   renderTasks();
+})();
+</script>
+<script>
+/* ===== الأجهزة المسموح لها ===== */
+(function () {
+  var CFG = window.MABNI && window.MABNI.CONFIG ? window.MABNI.CONFIG : {};
+  var timer = null;
+
+  function settings() {
+    try { return JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) { return {}; }
+  }
+  function base() {
+    var s = settings();
+    return String(s.workerUrl || CFG.WORKER_URL || '').replace(/\/+$/, '');
+  }
+  function req(path, opts) {
+    var u = base();
+    if (!u) return Promise.reject(new Error('no-server'));
+    return fetch(u + path, {
+      method: (opts && opts.method) || 'GET',
+      headers: { 'content-type': 'application/json' },
+      body: opts && opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j || j.ok === false) throw new Error('http-' + r.status);
+        return j;
+      });
+    });
+  }
+
+  function ar(n, one, two, few) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return few;
+    return one;
+  }
+  function ago(ms) {
+    var t = Number(ms) || 0;
+    if (!t) return '';
+    var d = Math.max(0, Date.now() - t);
+    var m = Math.floor(d / 60000);
+    if (m < 1) return 'دلوقتي';
+    if (m < 60) return 'من ' + m + ' ' + ar(m, 'دقيقة', 'دقيقتين', 'دقايق');
+    var h = Math.floor(m / 60);
+    if (h < 24) return 'من ' + h + ' ' + ar(h, 'ساعة', 'ساعتين', 'ساعات');
+    var dd = Math.floor(h / 24);
+    return 'من ' + dd + ' ' + ar(dd, 'يوم', 'يومين', 'أيام');
+  }
+
+  var row = document.getElementById('devicesRow');
+  var sheet = document.getElementById('devicesSheet');
+  var listEl = document.getElementById('devicesList');
+  var noteEl = document.getElementById('devicesNote');
+  var rowValue = document.getElementById('devicesRowValue');
+
+  function me() {
+    return (window.MABNI && window.MABNI.device) ? window.MABNI.device() : { id: '', status: '' };
+  }
+
+  function btn(text, cls, onTap) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dev-btn' + (cls ? ' ' + cls : '');
+    b.textContent = text;
+    b.addEventListener('click', onTap);
+    return b;
+  }
+
+  function line(title, sub, actions) {
+    var li = document.createElement('li');
+    li.className = 'task-item';
+    var main = document.createElement('div');
+    main.className = 'task-main';
+    var t = document.createElement('span');
+    t.className = 'task-title';
+    t.textContent = title;
+    main.appendChild(t);
+    if (sub) {
+      var w = document.createElement('span');
+      w.className = 'task-when';
+      w.textContent = sub;
+      main.appendChild(w);
+    }
+    li.appendChild(main);
+    if (actions && actions.length) {
+      var box = document.createElement('div');
+      box.className = 'dev-acts';
+      actions.forEach(function (a) { box.appendChild(a); });
+      li.appendChild(box);
+    }
+    return li;
+  }
+
+  function placeholder(text) {
+    listEl.innerHTML = '';
+    var li = document.createElement('li');
+    li.className = 'task-item';
+    li.innerHTML = '<div class="task-main"><span class="task-when"></span></div>';
+    li.querySelector('.task-when').textContent = text;
+    listEl.appendChild(li);
+  }
+
+  function busy(b, text) { b.disabled = true; b.textContent = text; }
+
+  function act(path, id, b, done) {
+    busy(b, '…');
+    req(path, { method: 'POST', body: { device_id: id } }).then(function () {
+      render();
+      if (done) done();
+    }).catch(function () {
+      b.disabled = false;
+      b.textContent = 'مش قدرت';
+    });
+  }
+
+  function render() {
+    if (!listEl) return;
+    var m = me();
+    if (rowValue) {
+      rowValue.textContent = m.status === 'pending' ? 'مستني موافقة' : '';
+      rowValue.classList.toggle('warn', m.status === 'pending');
+    }
+    if (m.status === 'pending') {
+      if (noteEl) {
+        noteEl.textContent = 'الجهاز ده لسه مستني موافقة. افتح مبني على جهاز مفعّل ووافق عليه من نفس الشاشة.';
+        noteEl.classList.add('warn');
+      }
+      listEl.innerHTML = '';
+      listEl.appendChild(line('الجهاز ده', 'مستني موافقة من جهاز مفعّل', [
+        btn('جرّب تاني', '', function () {
+          var b = this;
+          busy(b, '…');
+          (window.MABNI.deviceRefresh ? window.MABNI.deviceRefresh() : Promise.reject())
+            .then(function () { render(); })
+            .catch(function () { b.disabled = false; b.textContent = 'جرّب تاني'; });
+        })
+      ]));
+      return;
+    }
+
+    placeholder('بيحمّل…');
+    req('/devices').then(function (d) {
+      var items = (d && d.devices) || [];
+      var pend = items.filter(function (x) { return x.status !== 'active'; }).length;
+      if (rowValue) {
+        rowValue.textContent = pend ? 'جهاز بيطلب دخول' : '';
+        rowValue.classList.toggle('warn', pend > 0);
+      }
+      if (noteEl) {
+        noteEl.textContent = 'دي الأجهزة اللي تقدر تفتح مبني. أي جهاز جديد بيقف هنا لحد ما تسمح له.';
+        noteEl.classList.remove('warn');
+      }
+      listEl.innerHTML = '';
+      if (!items.length) { placeholder('مفيش أجهزة مسجّلة.'); return; }
+      items.sort(function (a, b) {
+        var pa = a.status === 'active' ? 1 : 0, pb = b.status === 'active' ? 1 : 0;
+        if (pa !== pb) return pa - pb;
+        return (Number(b.last_seen || b.created_at) || 0) - (Number(a.last_seen || a.created_at) || 0);
+      });
+      items.forEach(function (d) {
+        var isMe = d.id === m.id;
+        var title = (d.name || 'جهاز') + (isMe ? ' — الجهاز ده' : '');
+        if (d.status === 'active') {
+          var sub = 'مفعّل' + (d.last_seen ? ' · اشتغل ' + ago(d.last_seen) : '');
+          listEl.appendChild(line(title, sub, [
+            btn('إزالة', 'danger', function () {
+              var b = this;
+              if (isMe) {
+                b.disabled = true;
+                b.textContent = '…';
+                req('/devices/remove', { method: 'POST', body: { device_id: d.id } }).then(function () {
+                  if (window.MABNI.sessionForget) window.MABNI.sessionForget();
+                  render();
+                }).catch(function () { b.disabled = false; b.textContent = 'إزالة'; });
+                return;
+              }
+              act('/devices/remove', d.id, b);
+            })
+          ]));
+        } else {
+          var sub2 = 'بيطلب دخول' + (d.created_at ? ' · ' + ago(d.created_at) : '');
+          listEl.appendChild(line(title, sub2, [
+            btn('اسمح', 'ok', function () { act('/devices/approve', d.id, this); }),
+            btn('ارفض', 'danger', function () { act('/devices/remove', d.id, this); })
+          ]));
+        }
+      });
+    }).catch(function () {
+      placeholder('مش قادر أجيب الأجهزة دلوقتي.');
+    });
+  }
+
+  function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
+
+  if (row && sheet) {
+    row.addEventListener('click', function () {
+      sheet.classList.remove('hidden');
+      render();
+      stopPoll();
+      timer = setInterval(function () {
+        if (sheet.classList.contains('hidden')) { stopPoll(); return; }
+        render();
+      }, 15000);
+    });
+    var closeBtn = document.getElementById('devicesClose');
+    if (closeBtn) closeBtn.addEventListener('click', function () { sheet.classList.add('hidden'); stopPoll(); });
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) { sheet.classList.add('hidden'); stopPoll(); } });
+    var settingsSheet = document.getElementById('settingsSheet');
+    if (settingsSheet && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (!settingsSheet.classList.contains('hidden')) render();
+      }).observe(settingsSheet, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  render();
 })();
 </script>
 </body>
