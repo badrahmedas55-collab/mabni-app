@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221141223">
+<meta name="mabni-build" content="20261221144545">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -10814,9 +10814,52 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     });
   }
 
+  /* رقم من أي شكل: 35 / "35" / "٣٥" / "٣٥٫٥" / "1,284.50" / {value:35} */
+  function num(v) {
+    if (v == null) return null;
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    if (typeof v === 'object') {
+      var inner = ['value', 'amount', 'egp', 'total', 'number', 'n'];
+      for (var k = 0; k < inner.length; k++) {
+        if (v[inner[k]] != null) { var r = num(v[inner[k]]); if (r != null) return r; }
+      }
+      return null;
+    }
+    var s = String(v).trim();
+    if (!s) return null;
+    s = s.replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+         .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+         .replace(/\u066B/g, '.').replace(/\u066C/g, '')
+         .replace(/[,\s]/g, '')
+         .replace(/[^0-9.\-]/g, '');
+    if (!s || s === '-' || s === '.') return null;
+    var n = parseFloat(s);
+    return isFinite(n) ? n : null;
+  }
+
+  /* مبلغ العملية: بيقبل كل أسماء الحقول المحتملة، وبيحوّل القروش لو الرقم بالقروش */
+  function itemAmount(it) {
+    if (it == null) return null;
+    if (typeof it === 'number' || typeof it === 'string') return num(it);
+    var o = it.expense || it.data || it.record || it.row || it;
+    var keys = ['amount', 'amount_egp', 'egp', 'total', 'value', 'price', 'cost', 'sum', 'paid', 'money'];
+    for (var i = 0; i < keys.length; i++) {
+      if (o[keys[i]] != null) { var v = num(o[keys[i]]); if (v != null) return v; }
+    }
+    var minor = ['amount_minor', 'amount_cents', 'amount_piastres', 'cents', 'piastres', 'minor', 'amount_in_cents'];
+    for (var j = 0; j < minor.length; j++) {
+      if (o[minor[j]] != null) { var m = num(o[minor[j]]); if (m != null) return m / 100; }
+    }
+    /* آخر حل: رقم جوه النص ("قهوة 35") */
+    var txt = [o.note, o.text, o.vendor, o.merchant, o.title, o.category].filter(Boolean).join(' ');
+    var hit = String(txt).match(/\d+(?:[.,]\d+)?/);
+    if (hit) return num(hit[0]);
+    return null;
+  }
+
   function money(n) {
-    var v = Number(n);
-    if (!isFinite(v)) return String(n == null ? '' : n);
+    var v = num(n);
+    if (v == null) return '—';
     try {
       return v.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
     } catch (e) { return v + ' ج.م'; }
@@ -10887,8 +10930,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         items.slice(0, 200).forEach(function (it) {
           var li = document.createElement('li');
           li.className = 'log-row';
-          var name = it.vendor || it.merchant || it.shop || it.title || it.note || it.text || 'مصروف';
-          var when = it.spent_at || it.created_at || it.ts || it.date;
+          var o = it.expense || it.data || it.record || it;
+          var name = o.vendor || o.merchant || o.shop || o.title || o.note || o.text || 'مصروف';
+          var when = o.spent_at || o.created_at || o.ts || o.date || o.at;
           var whenTxt = '';
           if (when) {
             var d = new Date(when);
@@ -10896,7 +10940,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           }
           li.innerHTML = '<span class="log-main"><span class="log-title">' + esc(name) + '</span>' +
             (whenTxt ? '<span class="log-detail">' + esc(whenTxt) + '</span>' : '') + '</span>' +
-            '<span class="log-time">' + esc(money(it.amount)) + '</span>';
+            '<span class="log-time">' + esc(money(itemAmount(it))) + '</span>';
           list.appendChild(li);
         });
       }
