@@ -435,7 +435,7 @@
         if (v2 === 'ok') return d2;
         if (v2 === 'noquote') throw new Error('unreadable');
         if (v2 === 'ungrounded' || v2 === 'nosource') throw new Error('ungrounded');
-        throw new Error('bad');
+        throw new Error(isFile ? 'unreadable' : 'bad');
       });
     }).then(function (data) {
       renderSummary(data.summary);
