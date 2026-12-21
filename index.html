@@ -6330,7 +6330,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     '}})();';
 
   function buildPreviewDoc(html) {
-    const inject = '<base target="_blank">\u003cscript\u003e' + STORAGE_SHIM + '\u003c/script\u003e';
+    const inject = '<style>html,body{overflow-y:auto !important;}</style><base target="_blank">\u003cscript\u003e' + STORAGE_SHIM + '\u003c/script\u003e';
     if (/<head[^>]*>/i.test(html)) {
       return html.replace(/<head[^>]*>/i, function (m) { return m + inject; });
     }
