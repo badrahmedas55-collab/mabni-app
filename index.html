@@ -2621,6 +2621,84 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 
 /* ---------- إصلاحات الـQA ---------- */
 .toast { z-index: 400; }
+
+/* ---------- صقل ١١: تفاصيل أنضف وأهدى ---------- */
+
+:root {
+  --radius: 20px;
+  --radius-sm: 14px;
+  --line: #24282e;
+  --line-soft: #1b1e22;
+  --space-1: 6px;
+  --space-2: 10px;
+  --space-3: 14px;
+  --space-4: 20px;
+  --t-fast: 140ms var(--ease);
+  --t-mid: 220ms var(--ease);
+}
+
+/* مسافات أنضف في الشات */
+.messages { padding: var(--space-4) var(--space-3) 8px; }
+.msg { margin-bottom: var(--space-3); }
+
+/* فقاعات: حدود أهدى وزوايا متسقة */
+.msg-user .md,
+.msg-user > .md {
+  border-radius: 18px 18px 6px 18px;
+  padding: 11px 14px;
+}
+.msg-model .md { line-height: 1.85; }
+
+/* فواصل أخف */
+.set-item + .set-item { border-top-color: var(--line-soft); }
+
+/* أزرار: تفاعل أهدى */
+button, .btn, .set-item, .conv-item, .model-opt {
+  transition: background-color var(--t-fast), border-color var(--t-fast),
+    color var(--t-fast), transform var(--t-fast), opacity var(--t-fast);
+}
+button:active:not(:disabled), .btn:active:not(:disabled) { transform: scale(0.985); }
+
+/* حالة تركيز واضحة ومن غير إزعاج */
+button:focus-visible, .set-item:focus-visible, .conv-item:focus-visible,
+.model-opt:focus-visible, textarea:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+
+/* الهيدر: خط أنعم للعنوان الفرعي */
+.conv-sub, .sub { letter-spacing: 0.1px; }
+
+/* شريط التمرير الرفيع */
+* { scrollbar-width: thin; scrollbar-color: #2b3037 transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb { background: #2b3037; border-radius: 999px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* مؤشر الكتابة: أنعم */
+.typing i { opacity: 0.55; }
+.typing i:nth-child(2) { opacity: 0.75; }
+.typing i:nth-child(3) { opacity: 0.95; }
+
+/* الأزرار الثانوية داخل الشات */
+.app-actions { gap: var(--space-2); margin-top: var(--space-3); }
+
+/* الكروت والشيتات: ظل أهدى وحدود أنعم */
+.sheet { border: 1px solid var(--line); }
+.set-card { border-color: var(--line-soft); }
+
+/* كارت «اليوم» أنضف */
+.today-card, .day-card { border-color: var(--line-soft); }
+
+/* منع القفزة عند ظهور الأزرار */
+.composer { transition: padding var(--t-mid); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -3791,6 +3869,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 </html>
 
 \`\`\`
+
+# طول الرد
+- الرد الافتراضي قصير: الإجابة نفسها في ٢-٣ سطور، من غير مقدمات.
+- ممنوع: «تمام»، «أكيد»، «خلينا»، «سؤال حلو»، أو إعادة صياغة سؤال بدر قبل الإجابة.
+- ممنوع تلخيص اللي بدر قاله ولا شرح إنك هتعمل إيه — ادخل في الإجابة على طول.
+- التفاصيل والخطوات والقوايم بس لو بدر طلبها، أو السؤال فعلًا محتاجها (شرح، كود، مقارنة، تطبيق).
+- لو محتاج تفصيل: ابدأ بالإجابة المباشرة في سطرين، وبعدها التفاصيل تحتها.
 
 # تنسيق الرد
 - Markdown بسيط: **عريض** للمهم، قوائم قصيرة، \`كود\` سطري.
