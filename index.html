@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221135845">
+<meta name="mabni-build" content="20261221140553">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3019,6 +3019,29 @@ body { background: #000; }
 .log-detail { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-time { font-size: 12px; color: var(--muted-2); flex: 0 0 auto; direction: ltr; }
 .log-empty { font-size: 13px; color: var(--muted); padding: 14px 4px; text-align: center; }
+
+/* ---------- المصاريف والجمعية ---------- */
+.money-top { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px 10px; }
+.money-total { font-size: 26px; font-weight: 800; color: #fff; }
+.money-count { font-size: 12.5px; color: var(--muted); }
+.money-month { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.money-month strong { font-size: 13.5px; color: var(--muted); direction: ltr; }
+.money-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+.money-actions .btn { flex: 1; min-height: 42px; }
+.money-form { display: flex; gap: 8px; margin-bottom: 10px; }
+.money-form input {
+  flex: 1; min-height: 42px; border-radius: 12px; border: 1px solid #262626;
+  background: #141414; color: #fff; font: inherit; font-size: 14px; padding: 0 12px;
+}
+.money-form input.small { flex: 0 0 96px; }
+.money-cats { list-style: none; margin: 0 0 12px; padding: 0; }
+.money-cat { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 5px 2px; }
+.money-cat strong { color: #fff; font-weight: 600; }
+.pool-block { margin-bottom: 14px; }
+.pool-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.pool-draft { width: 100%; min-height: 96px; border-radius: 12px; border: 1px solid #262626; background: #141414; color: #fff; font: inherit; font-size: 14px; padding: 10px 12px; }
+.hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+label.btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -3101,6 +3124,7 @@ body { background: #000; }
     <button class="mode" type="button" role="radio" aria-checked="false" data-mode="site">موقع</button>
     <button class="mode" type="button" role="radio" aria-checked="false" data-mode="file">ملف</button>
     <button class="mode" type="button" role="radio" aria-checked="false" data-mode="image">صورة</button>
+    <button class="mode" type="button" role="radio" aria-checked="false" data-mode="homework">واجب</button>
   </div>
 
   <div id="keyBanner" class="banner hidden">
@@ -3222,6 +3246,25 @@ body { background: #000; }
         </button>
       </div>
       <p class="set-note">لو جهاز جديد طلب دخول، هيظهر هنا وتقدر تسمح له أو ترفضه.</p>
+    </div>
+
+    <div class="set-block">
+      <div class="set-block-title">المصاريف</div>
+      <div class="set-card">
+        <button id="moneyRow" class="set-item" type="button">
+          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5h15v10.5h-15z"></path><path d="M4.5 11h15"></path><path d="M8 15h4"></path></svg></span>
+          <span class="set-label">المصاريف</span>
+          <span class="set-value">صوّر إيصال</span>
+          <span class="set-chev">›</span>
+        </button>
+        <button id="poolRow" class="set-item" type="button">
+          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"></circle><circle cx="16.5" cy="10.5" r="2.4"></circle><path d="M4 19c0-2.6 2.2-4.4 5-4.4s5 1.8 5 4.4"></path><path d="M15 19c0-1.9 1.2-3.2 3-3.2"></path></svg></span>
+          <span class="set-label">الجمعية</span>
+          <span class="set-value">مين دفع ومين لأ</span>
+          <span class="set-chev">›</span>
+        </button>
+      </div>
+      <p class="set-note">صوّر الإيصال وهو يسجّل المبلغ، وتابع الجمعية مين دفع.</p>
     </div>
 
     <div class="set-block">
@@ -3359,6 +3402,77 @@ body { background: #000; }
     </div>
   </div>
 </div>
+<div id="moneySheet" class="sheet-backdrop hidden">
+  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="المصاريف">
+    <div class="sheet-head set-head">
+      <button id="moneyClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
+      <span class="set-head-title">المصاريف</span>
+    </div>
+    <div class="set-block">
+      <div class="money-month">
+        <button id="moneyPrev" class="icon-btn" type="button" aria-label="الشهر اللي فات">‹</button>
+        <strong id="moneyMonth"></strong>
+        <button id="moneyNext" class="icon-btn" type="button" aria-label="الشهر اللي جاي">›</button>
+      </div>
+      <div class="money-top">
+        <span id="moneyTotal" class="money-total">—</span>
+        <span id="moneyCount" class="money-count"></span>
+      </div>
+      <div class="money-actions">
+        <label class="btn primary" for="moneyPick">صوّر إيصال</label>
+        <input id="moneyPick" type="file" accept="image/*" capture="environment" class="hidden-input">
+      </div>
+      <div class="money-form">
+        <input id="moneyText" type="text" placeholder="مصروف بإيدك (مثلًا: عشاء)">
+        <input id="moneyAmount" class="small" type="number" inputmode="decimal" placeholder="المبلغ">
+        <button id="moneyAdd" class="btn ghost" type="button">ضيف</button>
+      </div>
+      <p id="moneyStatus" class="set-note" role="status"></p>
+      <ul id="moneyCats" class="money-cats"></ul>
+      <ul id="moneyList" class="log-list"><li class="log-empty">بجيب مصاريف الشهر…</li></ul>
+    </div>
+  </div>
+</div>
+
+<div id="poolSheet" class="sheet-backdrop hidden">
+  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="الجمعية">
+    <div class="sheet-head set-head">
+      <button id="poolClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
+      <span class="set-head-title">الجمعية</span>
+    </div>
+    <div class="set-block">
+      <div class="money-month">
+        <button id="poolPrev" class="icon-btn" type="button" aria-label="الشهر اللي فات">‹</button>
+        <strong id="poolMonth"></strong>
+        <button id="poolNext" class="icon-btn" type="button" aria-label="الشهر اللي جاي">›</button>
+      </div>
+      <p class="set-note">المتحصل: <span id="poolSum">—</span></p>
+      <div class="pool-block">
+        <div class="set-block-title">دفعوا</div>
+        <ul id="poolPaid" class="pool-list"></ul>
+      </div>
+      <div class="pool-block">
+        <div class="set-block-title">لسه</div>
+        <ul id="poolUnpaid" class="pool-list"></ul>
+      </div>
+    </div>
+    <div class="set-block">
+      <div class="set-block-title">جمعية جديدة</div>
+      <div class="money-form"><input id="poolName" type="text" placeholder="اسم الجمعية"></div>
+      <div class="money-form"><input id="poolAmount" class="small" type="number" inputmode="decimal" placeholder="المبلغ"><button id="poolCreate" class="btn ghost" type="button">اعمل</button></div>
+      <div class="money-form"><input id="poolMembers" type="text" placeholder="الأعضاء بين فاصلة"></div>
+    </div>
+    <div class="set-block">
+      <div class="set-block-title">اقرا رسايل المجموعة</div>
+      <div class="money-form"><input id="poolMessages" type="text" placeholder="الصق الكلام هنا"></div>
+      <div class="money-actions"><button id="poolReadBtn" class="btn ghost" type="button">اقرا</button><button id="poolDraftBtn" class="btn primary" type="button">جهّز تذكير</button></div>
+      <textarea id="poolDraftBox" class="pool-draft hidden" readonly></textarea>
+      <button id="poolDraftCopy" class="btn ghost hidden" type="button" style="margin-top:8px">انسخ المسودة</button>
+      <p id="poolStatus" class="set-note" role="status"></p>
+    </div>
+  </div>
+</div>
+
 <div id="logSheet" class="sheet-backdrop hidden">
   <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="السجل">
     <div class="sheet-head set-head">
@@ -9033,6 +9147,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     await persistCurrent();
 
     // الطلب الجديد بيبدأ فورًا في فقاعته، واللي شغال بيكمّل عادي
+    if (mode === 'homework' && window.MabniHomework) {
+      const answer = await window.MabniHomework.run(text, atts);
+      const botMsg = { role: 'model', text: answer, ts: Date.now() };
+      state.current.messages.push(botMsg);
+      $('messages').appendChild(messageElement(botMsg));
+      await persistCurrent();
+      scrollToBottom(true);
+      return;
+    }
+
     if (imageMode) {
       await runImage(text);
     } else {
@@ -10638,6 +10762,390 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   });
 
   window.MabniLog = { open: open, load: load, setDays: setDays };
+})();
+</script>
+<script>
+/* ===== المصاريف + الجمعية + الواجب (على عقود الوركر 2.7.0) ===== */
+(function () {
+  function base() {
+    var c = (window.MABNI && window.MABNI.CONFIG) || {};
+    return String(c.WORKER_URL || '').replace(/\/+$/, '');
+  }
+
+  function post(path, body) {
+    return fetch(base() + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j || j.ok === false) {
+          var e = new Error((j && j.error && j.error.message) || ('http-' + r.status));
+          e.code = (j && j.error && j.error.code) || ('http-' + r.status);
+          throw e;
+        }
+        return j;
+      });
+    });
+  }
+
+  function get(path) {
+    return fetch(base() + path, { headers: { accept: 'application/json' } }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j || j.ok === false) {
+          var e = new Error((j && j.error && j.error.message) || ('http-' + r.status));
+          e.code = (j && j.error && j.error.code) || ('http-' + r.status);
+          throw e;
+        }
+        return j;
+      });
+    });
+  }
+
+  function money(n) {
+    var v = Number(n);
+    if (!isFinite(v)) return String(n == null ? '' : n);
+    try {
+      return v.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+    } catch (e) { return v + ' ج.م'; }
+  }
+
+  function monthKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result)); };
+      fr.onerror = reject;
+      fr.readAsDataURL(file);
+    });
+  }
+
+  /* ================= المصاريف ================= */
+
+  var M = { month: monthKey(), busy: false };
+
+  function moneyStatus(text, cls) {
+    var s = document.getElementById('moneyStatus');
+    if (!s) return;
+    s.textContent = text || '';
+    s.className = 'set-note' + (cls ? ' ' + cls : '');
+  }
+
+  function renderMoney(j) {
+    var total = document.getElementById('moneyTotal');
+    var count = document.getElementById('moneyCount');
+    var cats = document.getElementById('moneyCats');
+    var list = document.getElementById('moneyList');
+    if (!j) return;
+
+    var t = j.total != null ? j.total : (j.month_total != null ? j.month_total : j.sum);
+    var c = j.count != null ? j.count : (j.ops != null ? j.ops : (j.items ? j.items.length : null));
+    if (total) total.textContent = t != null ? money(t) : '—';
+    if (count) count.textContent = c != null ? (c + ' عملية') : '';
+
+    var byCat = j.categories || j.by_category || j.breakdown || null;
+    if (cats) {
+      cats.innerHTML = '';
+      if (byCat && typeof byCat === 'object') {
+        Object.keys(byCat).forEach(function (k) {
+          var li = document.createElement('li');
+          li.className = 'money-cat';
+          li.innerHTML = '<span>' + esc(k) + '</span><strong>' + esc(money(byCat[k])) + '</strong>';
+          cats.appendChild(li);
+        });
+      }
+    }
+
+    var items = j.items || j.expenses || j.recent || [];
+    if (list) {
+      list.innerHTML = '';
+      if (!items.length) {
+        list.innerHTML = '<li class="log-empty">مفيش مصاريف الشهر ده لسه.</li>';
+      } else {
+        items.slice(0, 200).forEach(function (it) {
+          var li = document.createElement('li');
+          li.className = 'log-row';
+          var name = it.merchant || it.shop || it.title || it.text || it.note || 'مصروف';
+          var when = it.created_at || it.ts || it.date;
+          var whenTxt = '';
+          if (when) {
+            var d = new Date(when);
+            whenTxt = isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+          }
+          li.innerHTML = '<span class="log-main"><span class="log-title">' + esc(name) + '</span>' +
+            (whenTxt ? '<span class="log-detail">' + esc(whenTxt) + '</span>' : '') + '</span>' +
+            '<span class="log-time">' + esc(money(it.amount)) + '</span>';
+          list.appendChild(li);
+        });
+      }
+    }
+  }
+
+  function loadMoney() {
+    var label = document.getElementById('moneyMonth');
+    if (label) label.textContent = M.month;
+    moneyStatus('بجيب مصاريف الشهر…');
+    get('/expenses?month=' + encodeURIComponent(M.month))
+      .then(function (j) {
+        renderMoney(j);
+        moneyStatus('');
+      })
+      .catch(function (e) {
+        renderMoney(null);
+        moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أجيب المصاريف دلوقتي — جرّب تاني.', 'err');
+      });
+  }
+
+  function addExpensePhoto(file) {
+    if (!file) return;
+    moneyStatus('بقرا الإيصال…');
+    readFileAsDataUrl(file).then(function (dataUrl) {
+      return post('/expense', { image: dataUrl });
+    }).then(function (j) {
+      var amt = j.amount != null ? j.amount : (j.value != null ? j.value : null);
+      moneyStatus(amt != null ? ('اتسجل: ' + money(amt) + (j.merchant ? ' — ' + j.merchant : '')) : 'اتسجل.', 'ok');
+      loadMoney();
+    }).catch(function (e) {
+      moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أسجّل الإيصال — جرّب تاني.', 'err');
+    });
+  }
+
+  function addExpenseText() {
+    var t = document.getElementById('moneyText');
+    var a = document.getElementById('moneyAmount');
+    var text = (t && t.value || '').trim();
+    var amount = a && a.value ? Number(a.value) : null;
+    if (!text && !amount) { moneyStatus('اكتب المصروف أو المبلغ الأول.', 'err'); return; }
+    var body = {};
+    if (text) body.text = text;
+    if (amount != null && isFinite(amount)) body.amount = amount;
+    moneyStatus('بسجّل…');
+    post('/expense', body).then(function (j) {
+      if (t) t.value = '';
+      if (a) a.value = '';
+      moneyStatus('اتسجل.', 'ok');
+      loadMoney();
+    }).catch(function (e) {
+      moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أسجّل المصروف — جرّب تاني.', 'err');
+    });
+  }
+
+  function shiftMonth(delta) {
+    var parts = M.month.split('-');
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1 + delta, 1);
+    M.month = monthKey(d);
+    loadMoney();
+  }
+
+  /* ================= الجمعية ================= */
+
+  var P = { month: monthKey() };
+
+  function poolStatus(text, cls) {
+    var s = document.getElementById('poolStatus');
+    if (!s) return;
+    s.textContent = text || '';
+    s.className = 'set-note' + (cls ? ' ' + cls : '');
+  }
+
+  function renderPool(j) {
+    var paid = document.getElementById('poolPaid');
+    var unpaid = document.getElementById('poolUnpaid');
+    var sum = document.getElementById('poolSum');
+    if (!paid || !unpaid) return;
+    var members = j.members || [];
+    var paidList = j.paid || [];
+    var unpaidList = j.unpaid || [];
+
+    if (Array.isArray(members) && members.length && !paidList.length && !unpaidList.length) {
+      members.forEach(function (m) {
+        var isPaid = m && (m.paid === true || m.status === 'paid');
+        (isPaid ? paidList : unpaidList).push(m.name || m.member || m);
+      });
+    }
+
+    function fill(el, arr, empty) {
+      el.innerHTML = '';
+      if (!arr.length) { el.innerHTML = '<li class="log-empty">' + empty + '</li>'; return; }
+      arr.forEach(function (name) {
+        var li = document.createElement('li');
+        li.className = 'log-row';
+        li.innerHTML = '<span class="log-main"><span class="log-title">' + esc(typeof name === 'string' ? name : (name.name || name.member)) + '</span></span>';
+        el.appendChild(li);
+      });
+    }
+    fill(paid, paidList, 'لسه محدش دفع.');
+    fill(unpaid, unpaidList, 'الكل دفع.');
+
+    if (sum) {
+      var got = j.collected != null ? j.collected : j.paid_total;
+      var exp = j.expected != null ? j.expected : j.total;
+      sum.textContent = (got != null ? money(got) : '—') + ' من ' + (exp != null ? money(exp) : '—');
+    }
+  }
+
+  function loadPool() {
+    var label = document.getElementById('poolMonth');
+    if (label) label.textContent = P.month;
+    poolStatus('بجيب حالة الجمعية…');
+    get('/pool/status?month=' + encodeURIComponent(P.month))
+      .then(function (j) { renderPool(j); poolStatus(''); })
+      .catch(function (e) {
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أجيب حالة الجمعية — جرّب تاني.', 'err');
+      });
+  }
+
+  function createPool() {
+    var name = (document.getElementById('poolName').value || '').trim();
+    var amount = Number(document.getElementById('poolAmount').value || 0);
+    var members = (document.getElementById('poolMembers').value || '')
+      .split(/[,،\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!name || !amount || !members.length) {
+      poolStatus('اكتب اسم الجمعية والمبلغ وأسماء الأعضاء.', 'err');
+      return;
+    }
+    poolStatus('بعمل الجمعية…');
+    post('/pool/create', { name: name, amount: amount, members: members })
+      .then(function () { poolStatus('اتعملت.', 'ok'); loadPool(); })
+      .catch(function (e) {
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أعمل الجمعية — جرّب تاني.', 'err');
+      });
+  }
+
+  function poolRead() {
+    var box = document.getElementById('poolMessages');
+    var text = (box && box.value || '').trim();
+    if (!text) { poolStatus('الصق رسايل المجموعة الأول.', 'err'); return; }
+    poolStatus('بقرا الكلام…');
+    post('/pool/read', { text: text })
+      .then(function (j) {
+        var names = j.paid || j.members_paid || j.names || [];
+        poolStatus(names.length ? ('شاف إن دفع: ' + names.join('، ') + ' — لسه محتاج تأكيدك قبل أي تسجيل.') : 'مش لاقي حد دفع في الكلام ده.', names.length ? 'ok' : '');
+      })
+      .catch(function (e) {
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أقرا الرسايل — جرّب تاني.', 'err');
+      });
+  }
+
+  function poolDraft() {
+    poolStatus('بجهّز مسودة التذكير…');
+    post('/pool/reply', { month: P.month })
+      .then(function (j) {
+        var draft = j.draft || j.text || j.message || '';
+        var box = document.getElementById('poolDraftBox');
+        if (box) {
+          box.value = draft;
+          box.classList.remove('hidden');
+        }
+        var copy = document.getElementById('poolDraftCopy');
+        if (copy) copy.classList.remove('hidden');
+        poolStatus('دي مسودة — مفيش حاجة اتبعتت. راجعها وابعت منها اللي تحبه.');
+      })
+      .catch(function (e) {
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أجهّز المسودة — جرّب تاني.', 'err');
+      });
+  }
+
+  /* ================= الواجب ================= */
+
+  function homeworkText(j) {
+    var sol = j.solution || j.answer || j.sol || '';
+    var steps = j.steps || j.steps_ar || [];
+    var why = j.why || j.reason || j.why_ar || '';
+    var out = '';
+    if (sol) out += '**الحل**\n' + String(sol).trim() + '\n\n';
+    if (steps && steps.length) {
+      out += '**الخطوات**\n';
+      if (Array.isArray(steps)) {
+        steps.forEach(function (s, i) { out += (i + 1) + '. ' + String(s).trim() + '\n'; });
+      } else {
+        out += String(steps).trim() + '\n';
+      }
+      out += '\n';
+    }
+    if (why) out += '**ليه**\n' + String(why).trim();
+    return out.trim();
+  }
+
+  function runHomework(text, atts) {
+    var img = (atts || []).filter(function (a) { return a.kind === 'image'; })[0];
+    var body = {};
+    if (text) body.text = text;
+    if (img && img.data) body.image = 'data:' + (img.mime || 'image/jpeg') + ';base64,' + img.data;
+    if (!body.text && !body.image) return Promise.resolve('');
+
+    return post('/homework', body).then(function (j) {
+      return homeworkText(j) || 'مش عارف أحل المسألة دي.';
+    }).catch(function (e) {
+      if (e && e.code === 'http-404') return 'حل الواجب لسه مش متنشر على السيرفر.';
+      return 'مش قادر أحل دلوقتي — جرّب تاني.';
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    function on(id, ev, fn) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener(ev, fn);
+    }
+
+    on('moneyRow', 'click', function () {
+      var sheet = document.getElementById('moneySheet');
+      if (sheet) { sheet.classList.remove('hidden'); loadMoney(); }
+    });
+    on('moneyClose', 'click', function () {
+      var sheet = document.getElementById('moneySheet');
+      if (sheet) sheet.classList.add('hidden');
+    });
+    on('moneyPick', 'change', function () {
+      addExpensePhoto(this.files && this.files[0]);
+      this.value = '';
+    });
+    on('moneyAdd', 'click', addExpenseText);
+    on('moneyPrev', 'click', function () { shiftMonth(-1); });
+    on('moneyNext', 'click', function () { shiftMonth(1); });
+
+    on('poolRow', 'click', function () {
+      var sheet = document.getElementById('poolSheet');
+      if (sheet) { sheet.classList.remove('hidden'); loadPool(); }
+    });
+    on('poolClose', 'click', function () {
+      var sheet = document.getElementById('poolSheet');
+      if (sheet) sheet.classList.add('hidden');
+    });
+    on('poolCreate', 'click', createPool);
+    on('poolReadBtn', 'click', poolRead);
+    on('poolDraftBtn', 'click', poolDraft);
+    on('poolDraftCopy', 'click', function () {
+      var box = document.getElementById('poolDraftBox');
+      if (!box) return;
+      box.select();
+      try { document.execCommand('copy'); this.textContent = 'اتنسخ'; } catch (e) {}
+    });
+    on('poolPrev', 'click', function () {
+      var p = P.month.split('-');
+      P.month = monthKey(new Date(Number(p[0]), Number(p[1]) - 2, 1));
+      loadPool();
+    });
+    on('poolNext', 'click', function () {
+      var p = P.month.split('-');
+      P.month = monthKey(new Date(Number(p[0]), Number(p[1]), 1));
+      loadPool();
+    });
+  });
+
+  window.MabniMoney = { load: loadMoney, add: addExpensePhoto };
+  window.MabniPool = { load: loadPool };
+  window.MabniHomework = { run: runHomework };
 })();
 </script>
 </body>
