@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221134458">
+<meta name="mabni-build" content="20261221134703">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -2974,6 +2974,17 @@ body { background: #000; }
 /* إصلاح: الحاوية بتاعة الشات flex فبتضغط الدايرة لصفر — بنثبتها */
 .orb-slot.on { height: 96px; min-height: 96px; flex: 0 0 96px; }
 .orb-slot { flex: 0 0 auto; }
+
+/* الكلمة تحت الدايرة لازم تبان جوه المساحة المحجوزة (96px) */
+.work-orb { position: relative; }
+.work-orb .orb-label {
+  position: absolute; top: 78px; inset-inline: 0;
+  text-align: center; font-size: 12px; color: var(--muted);
+  white-space: nowrap; letter-spacing: .2px;
+}
+/* الدايرة نفسها تبان أوضح على الأسود */
+.work-orb .orb { background: #161616; border-color: #2a2a2a; }
+.work-orb .orb-ring { border-color: #333; }
 </style>
 </head>
 <body>
@@ -6102,6 +6113,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var plan = {
       key: key, name: name,
       owner: j.owner || '', repo: j.repo || '', url: j.url || '',
+      url_ready: j.url_ready === true,
+      published: j.published === true,
+      label: j.label || '',
+      note: j.note || '',
       confirm: j.confirm || '', exp: exp
     };
     planCache[key] = plan;
@@ -6129,6 +6144,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       owner: out.owner || plan.owner,
       repo: out.repo || plan.repo,
       url: out.url || plan.url,
+      url_ready: out.url_ready !== false,
+      published: out.published !== false,
       count: out.files || 1,
       pwa: /<link[^>]+manifest/i.test(html)
     };
@@ -6763,8 +6780,21 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     planBox.appendChild(planUrl);
     sec.appendChild(planBox);
     GH.planPublish({ html: art.html, title: art.title }).then(function (p) {
-      planRepo.textContent = (p.owner ? p.owner + '/' : '') + p.repo;
-      planUrl.textContent = p.url || '';
+      if (p.published && p.url_ready && p.url) {
+        planRepo.textContent = 'اللينك';
+        var ready = document.createElement('a');
+        ready.className = 'pub-url';
+        ready.href = p.url;
+        ready.target = '_blank';
+        ready.rel = 'noopener noreferrer';
+        ready.textContent = p.url.replace(/^https?:\/\//, '');
+        planUrl.textContent = '';
+        planUrl.appendChild(ready);
+      } else {
+        // لسه مش منشور: اسم الريبو واللينك ميبانوش كأنهم جاهزين
+        planRepo.textContent = p.label || 'اللينك هيتعمل بعد النشر';
+        planUrl.textContent = p.note || '';
+      }
     }).catch(function () {
       planRepo.textContent = 'اللينك هيتجهّز وقت النشر';
       planUrl.textContent = '';
