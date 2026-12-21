@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="202612211309">
+<meta name="mabni-build" content="202612211310">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -2844,6 +2844,91 @@ body { background: #000; }
 /* الكومبوزر: خلفية أغمق وحدود أنعم */
 .composer { background: #000; }
 .composer-box, .composer-inner { background: #141414; border-color: #232323; }
+
+/* ---------- دايرة الشغل في نص أعلى الشات ---------- */
+#chatScroll { position: relative; }
+
+.work-orb {
+  position: absolute;
+  top: 10px;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 30;
+}
+.work-orb .orb {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #141414;
+  border: 1px solid #232323;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  animation: orb-in 180ms var(--ease);
+}
+.work-orb .orb-ring {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #2b2b2b;
+  border-top-color: var(--accent);
+  animation: think-spin 0.9s linear infinite;
+}
+@keyframes orb-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+
+/* ---------- الدايرة: حالات مختلفة حسب اللي بيحصل ---------- */
+.work-orb .orb { position: relative; flex-direction: column; gap: 6px; }
+.work-orb .orb-ring { transition: border-color 200ms var(--ease); }
+.work-orb .orb-label {
+  position: absolute; top: calc(100% + 8px); inset-inline: 0;
+  text-align: center; font-size: 11.5px; color: var(--muted);
+  white-space: nowrap;
+}
+
+/* بيفكر: حلقة واحدة بطيئة */
+.work-orb[data-state="thinking"] .orb-ring { border-top-color: #e6e9ec; animation-duration: 1.4s; }
+
+/* بيدور: حلقتين متعاكستين */
+.work-orb[data-state="searching"] .orb-ring { border-top-color: #e6e9ec; animation-duration: 1.1s; }
+.work-orb[data-state="searching"] .orb::before {
+  content: ""; position: absolute; width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid transparent; border-bottom-color: #e6e9ec; opacity: .55;
+  animation: think-spin 1.6s linear infinite reverse;
+}
+
+/* بيقرا الملف: الحلقة بتتملى */
+.work-orb[data-state="reading"] .orb-ring {
+  border: 3px solid #2b2b2b; border-top-color: var(--accent);
+  animation: think-spin 1.1s linear infinite;
+}
+.work-orb[data-state="reading"] .orb::after {
+  content: ""; position: absolute; inset: 14px; border-radius: 50%;
+  background: conic-gradient(var(--accent) 0turn, var(--accent) var(--fill, 0.35turn), transparent var(--fill, 0.35turn));
+  opacity: .28; animation: orb-fill 1.6s linear infinite;
+}
+@keyframes orb-fill { from { --fill: 0turn; } to { --fill: 1turn; } }
+
+/* بيبني: نبض + دوران أسرع */
+.work-orb[data-state="building"] .orb { animation: orb-in 180ms var(--ease), orb-pulse 1.1s ease-in-out infinite; }
+.work-orb[data-state="building"] .orb-ring { border-top-color: var(--accent); animation-duration: 0.55s; }
+@keyframes orb-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+/* بيكتب: نقط ثلاث */
+.work-orb[data-state="writing"] .orb-ring { display: none; }
+.work-orb[data-state="writing"] .orb::before {
+  content: ""; width: 26px; height: 6px;
+  background-image: radial-gradient(circle, #e6e9ec 2.6px, transparent 2.8px);
+  background-size: 10px 6px; background-repeat: repeat-x;
+  animation: orb-dots 1s steps(3) infinite;
+}
+@keyframes orb-dots { from { opacity: .35; } 50% { opacity: 1; } to { opacity: .35; } }
+
+/* لسه شغال: هادي */
+.work-orb[data-state="long"] .orb-ring { border-top-color: var(--muted-2); animation-duration: 2.2s; }
+.work-orb[data-state="long"] .orb-label { color: var(--muted-2); }
 </style>
 </head>
 <body>
@@ -2898,6 +2983,7 @@ body { background: #000; }
   <div class="today-news hidden" id="todayNews"></div>
 </section>
 
+  <div id="workOrb" class="work-orb hidden" data-state="thinking" aria-hidden="true"><span class="orb"><span class="orb-ring"></span></span><span class="orb-label">بيفكر…</span></div>
   <div id="messages" class="messages"></div>
 
   <div id="emptyState" class="empty">
@@ -8247,8 +8333,29 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   // شكل الشريط: بيشتغل؟ يبقى زرار الوقف ظاهر. مفيش حاجة شغالة؟ يختفي
+  const ORB_LABEL = {
+    thinking: 'بيفكر…',
+    searching: 'بيدور…',
+    reading: 'بيقرا الملف…',
+    building: 'بيبني التطبيق…',
+    writing: 'بيكتب…',
+    long: 'لسه شغال…'
+  };
+
+  function setWorkOrb(on, phase) {
+    const el = document.getElementById('workOrb');
+    if (!el) return;
+    if (on === false) { el.classList.add('hidden'); return; }
+    if (on === true) el.classList.remove('hidden');
+    const st = phase || el.getAttribute('data-state') || 'thinking';
+    el.setAttribute('data-state', st);
+    const lab = el.querySelector('.orb-label');
+    if (lab) lab.textContent = ORB_LABEL[st] || ORB_LABEL.thinking;
+  }
+
   function syncStreamingUi(label) {
     const active = state.turns.length > 0;
+    setWorkOrb(active);
     state.streaming = active;
     $('sendBtn').classList.remove('hidden');
     $('stopBtn').classList.toggle('hidden', !active);
@@ -8285,15 +8392,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   // فقاعة «بيشتغل» ومعاها زرار وقف خاص بيها هي بس
   // نص المرحلة: بنقول للمستخدم هو بيعمل إيه بدل نقط بتتحرك
-  function thinkingLabel(turn) {
+  // الحالة الحقيقية اللي نقدر نقولها بصدق من غير تخمين
+  function thinkingPhase(turn) {
     const mode = (turn && turn.msg && turn.msg.mode) || 'normal';
     const hasAtt = Boolean(turn && turn.atts && turn.atts.length);
-    if (mode === 'image') return 'بيرسم الصورة…';
-    if (mode === 'app') return 'بيبني التطبيق…';
-    if (mode === 'site') return 'بيبني الموقع…';
-    if (mode === 'file') return 'بيكتب الملف…';
-    if (hasAtt) return 'بيقرا المرفق…';
-    return 'بيفكر…';
+    if (hasAtt) return 'reading';
+    if (mode === 'app' || mode === 'site' || mode === 'file') return 'building';
+    return 'thinking';
   }
 
   function turnBubble(turn, noticeHtml) {
@@ -8302,8 +8407,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     const body = document.createElement('div');
     body.className = 'md';
-    body.innerHTML = noticeHtml || ('<span class="thinking"><span class="think-ring"></span>' +
-      '<span class="think-text">' + thinkingLabel(turn) + '</span></span>');
+    const phase = thinkingPhase(turn);
+    setWorkOrb(true, phase);
+    body.innerHTML = noticeHtml || '';
+    turn.calmTimer = setTimeout(function () {
+      if (!turn.acc) setWorkOrb(true, 'long');
+    }, 8000);
     wrap.appendChild(body);
 
     // بعد ٨ ثواني: النص يهدى بدل ما يفضل يقول نفس الحاجة
@@ -8348,6 +8457,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   function paintTurn(turn) {
     saveDraft(turn);
+    if (turn.acc && !turn.orbWriting) {
+      // أول حرف جه: نقول «بيكتب…» لحظة، وبعدها الدايرة تختفي
+      turn.orbWriting = true;
+      setWorkOrb(true, 'writing');
+      setTimeout(function () { setWorkOrb(false); }, 1500);
+    }
     const now = Date.now();
     if (now - turn.lastPaint < 80) return;
     turn.lastPaint = now;
