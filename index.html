@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221134125">
+<meta name="mabni-build" content="20261221134312">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -2961,6 +2961,15 @@ body { background: #000; }
 .pub-note.err { color: var(--err); }
 .pub-note.ok { color: var(--ok); }
 .pub-link { color: var(--accent); text-decoration: none; font-size: 13px; direction: ltr; }
+
+/* ---------- اتجاه الرسايل زي السكرين شوت: المستخدم يمين، الرد شمال ---------- */
+.msg-user { align-items: flex-start; }          /* في RTL: يمين */
+.msg-user .bubble { max-width: 84%; }
+.msg-model { align-items: stretch; }
+.msg-model .md:not(:has(.artifact-card, .frame-wrap, .app-card, .artifact-body)) {
+  align-self: flex-end;                          /* في RTL: شمال */
+  max-width: 88%;
+}
 </style>
 </head>
 <body>
