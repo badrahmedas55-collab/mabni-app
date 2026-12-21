@@ -2699,6 +2699,29 @@ button:focus-visible, .set-item:focus-visible, .conv-item:focus-visible,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- دائرة انتظار بتقول هو بيعمل إيه ---------- */
+.thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.think-ring {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  animation: think-spin 0.85s linear infinite;
+}
+@keyframes think-spin { to { transform: rotate(360deg); } }
+.thinking.calm .think-ring { border-top-color: var(--muted-2); }
+.think-text { transition: opacity 220ms var(--ease); }
+.think-text.swap { opacity: 0; }
 </style>
 </head>
 <body>
@@ -8139,14 +8162,45 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   // فقاعة «بيشتغل» ومعاها زرار وقف خاص بيها هي بس
+  // نص المرحلة: بنقول للمستخدم هو بيعمل إيه بدل نقط بتتحرك
+  function thinkingLabel(turn) {
+    const mode = (turn && turn.msg && turn.msg.mode) || 'normal';
+    const hasAtt = Boolean(turn && turn.atts && turn.atts.length);
+    if (mode === 'image') return 'بيرسم الصورة…';
+    if (mode === 'app') return 'بيبني التطبيق…';
+    if (mode === 'site') return 'بيبني الموقع…';
+    if (mode === 'file') return 'بيكتب الملف…';
+    if (hasAtt) return 'بيقرا المرفق…';
+    return 'بيفكر…';
+  }
+
   function turnBubble(turn, noticeHtml) {
     const wrap = document.createElement('div');
     wrap.className = 'msg msg-model';
 
     const body = document.createElement('div');
     body.className = 'md';
-    body.innerHTML = noticeHtml || '<div class="typing"><i></i><i></i><i></i></div>';
+    body.innerHTML = noticeHtml || ('<span class="thinking"><span class="think-ring"></span>' +
+      '<span class="think-text">' + thinkingLabel(turn) + '</span></span>');
     wrap.appendChild(body);
+
+    // بعد ٨ ثواني: النص يهدى بدل ما يفضل يقول نفس الحاجة
+    if (!noticeHtml) {
+      const txt = body.querySelector('.think-text');
+      const box = body.querySelector('.thinking');
+      if (txt && box) {
+        turn.calmTimer = setTimeout(function () {
+          if (!turn.acc) {
+            txt.classList.add('swap');
+            setTimeout(function () {
+              txt.textContent = 'لسه شغال…';
+              txt.classList.remove('swap');
+              box.classList.add('calm');
+            }, 180);
+          }
+        }, 8000);
+      }
+    }
 
     const row = document.createElement('div');
     row.className = 'turn-stop';
