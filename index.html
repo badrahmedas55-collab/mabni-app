@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221131500">
+<meta name="mabni-build" content="20261221131620">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -2849,10 +2849,8 @@ body { background: #000; }
 #chatScroll { position: relative; }
 
 .orb-slot {
-  position: sticky;
-  top: 0;
-  z-index: 30;
   height: 0;
+  overflow: hidden;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -2993,7 +2991,8 @@ body { background: #000; }
   <div class="today-news hidden" id="todayNews"></div>
 </section>
 
-  <div id="messages" class="messages"><div id="orbSlot" class="orb-slot"><div id="workOrb" class="work-orb hidden" data-state="thinking" aria-hidden="true"><span class="orb"><span class="orb-ring"></span></span><span class="orb-label">بيفكر…</span></div></div></div>
+  <div id="orbSlot" class="orb-slot"><div id="workOrb" class="work-orb hidden" data-state="thinking" aria-hidden="true"><span class="orb"><span class="orb-ring"></span></span><span class="orb-label">بيفكر…</span></div></div>
+  <div id="messages" class="messages"></div>
 
   <div id="emptyState" class="empty">
     <div class="empty-mark" aria-hidden="true">
