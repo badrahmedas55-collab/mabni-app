@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>ذاكرلي — مبني</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #0b0b0d; color: #f2f4f7;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  body { max-width: 100%; overflow-x: hidden; padding: 16px 14px 28px; }
+  .app { width: 100%; max-width: 420px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; background: #17251d;
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  h1 { font-size: 19px; margin: 0; font-weight: 800; }
+  .sub { font-size: 12px; color: #8b95a1; margin-top: 2px; }
+  .card { background: #12151a; border: 1px solid #232a33; border-radius: 16px;
+    padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 14px; margin: 0 0 10px; font-weight: 700; color: #cfd6df; }
+  textarea { width: 100%; min-height: 130px; border-radius: 12px; border: 1px solid #232a33;
+    background: #0e1116; color: #f2f4f7; font: inherit; font-size: 14px; line-height: 1.7;
+    padding: 12px; resize: vertical; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  button, label.file { flex: 1; min-height: 46px; border-radius: 12px; border: 1px solid #2a3340;
+    background: #171b21; color: #f2f4f7; font: inherit; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+    touch-action: manipulation; padding: 0 12px; }
+  button.primary { background: #1f7a4d; border-color: #2a8f5c; color: #fff; }
+  button:disabled { opacity: .55; }
+  input[type=file] { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 11.5px; color: #8b95a1; background: #12151a; border: 1px solid #232a33;
+    border-radius: 999px; padding: 5px 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .state { font-size: 12.5px; color: #8b95a1; line-height: 1.7; margin: 10px 0 0; }
+  .state.err { color: #f87171; }
+  .summary { font-size: 14.5px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .q { border-top: 1px solid #232a33; padding: 12px 0; }
+  .q:first-child { border-top: 0; padding-top: 0; }
+  .q-text { font-size: 14px; font-weight: 700; line-height: 1.6; margin-bottom: 10px; overflow-wrap: anywhere; }
+  .opt { display: block; width: 100%; text-align: right; min-height: 44px; margin-bottom: 8px;
+    border-radius: 10px; border: 1px solid #2a3340; background: #0e1116; color: #dfe5ec;
+    font: inherit; font-size: 13.5px; line-height: 1.5; padding: 10px 12px; cursor: pointer; }
+  .opt.ok { border-color: #2a8f5c; background: #14251c; color: #a7f3c9; }
+  .opt.bad { border-color: #7f2b2b; background: #241416; color: #fca5a5; }
+  .score { font-size: 13px; color: #8b95a1; margin-top: 10px; }
+  .bar { display: flex; gap: 8px; margin-top: 12px; }
+  .foot { font-size: 11.5px; color: #6b7480; text-align: center; margin-top: 18px; line-height: 1.7; }
+  .hidden { display: none !important; }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #4b5563;
+    border-top-color: #22c55e; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path>
+        <path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"></path>
+      </svg>
+    </div>
+    <div>
+      <h1>ذاكرلي</h1>
+      <div class="sub">حطّ درسك، وهلخّصه وأسألك فيه</div>
+    </div>
+  </header>
+
+  <section class="card" id="inputCard">
+    <h2>الدرس</h2>
+    <textarea id="notes" placeholder="الصق نص الدرس هنا… أو ارفع صورة/ملف من تحت"></textarea>
+    <div class="row">
+      <label class="file" for="file">ارفع صورة أو ملف</label>
+      <input id="file" type="file" accept="image/*,.pdf,.txt,.md">
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button id="go" class="primary" type="button">لخّص واعمل أسئلة</button>
+    </div>
+    <p class="state" id="state"></p>
+  </section>
+
+  <section class="card hidden" id="summaryCard">
+    <h2>الملخص</h2>
+    <div class="summary" id="summary"></div>
+    <div class="bar">
+      <button id="speak" type="button">اسمع الشرح</button>
+      <button id="stopSpeak" type="button">وقّف</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="quizCard">
+    <h2>أسئلة</h2>
+    <div id="quiz"></div>
+    <div class="score" id="score"></div>
+  </section>
+
+  <section class="card hidden" id="gateCard">
+    <h2>محتاج موافقة</h2>
+    <p class="state">التطبيق ده بيسجّل نفسه كجهاز عشان يقدر يستخدم الموديل. افتح مبني › الإعدادات › الأجهزة، ووافق على الجهاز اللي اسمه «ذاكرلي»، وبعدين دوس «جرّب تاني».</p>
+    <div class="bar"><button id="retry" class="primary" type="button">جرّب تاني</button></div>
+  </section>
+
+  <div class="foot" id="foot">تقدمك بيتحفظ على جهازك</div>
+</div>
+
+<script>
+(function () {
+  var WORKER = 'https://mabni.badr-ahmed-as55.workers.dev';
+  var DEV_KEY = 'zakerli.device.v1';
+  var PROG_KEY = 'zakerli.progress.v1';
+
+  var notes = document.getElementById('notes');
+  var fileEl = document.getElementById('file');
+  var chips = document.getElementById('chips');
+  var stateEl = document.getElementById('state');
+  var goBtn = document.getElementById('go');
+  var summaryCard = document.getElementById('summaryCard');
+  var summaryEl = document.getElementById('summary');
+  var quizCard = document.getElementById('quizCard');
+  var quizEl = document.getElementById('quiz');
+  var scoreEl = document.getElementById('score');
+  var gateCard = document.getElementById('gateCard');
+  var footEl = document.getElementById('foot');
+
+  var attachment = null;
+
+  function setState(text, isErr) {
+    stateEl.textContent = text || '';
+    stateEl.className = 'state' + (isErr ? ' err' : '');
+  }
+
+  /* ---------- تقدم محفوظ ---------- */
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(PROG_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveProgress(p) {
+    try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) {}
+    paintProgress();
+  }
+  function paintProgress() {
+    var p = loadProgress();
+    if (!p.sessions) { footEl.textContent = 'تقدمك بيتحفظ على جهازك'; return; }
+    footEl.textContent = 'ذاكرت ' + p.sessions + ' ' + (p.sessions === 1 ? 'مرة' : 'مرات') +
+      (p.lastScore != null ? ' · آخر نتيجة ' + p.lastScore + '/' + p.lastTotal : '') +
+      ' · تقدمك بيتحفظ على جهازك';
+  }
+
+  /* ---------- جهاز + توكن ---------- */
+  function hex(n) {
+    var a = new Uint8Array(n), i, s = '';
+    (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(a)
+      : a.forEach(function (_, i) { a[i] = Math.floor(Math.random() * 256); });
+    for (i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+    return s;
+  }
+  function device() {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(DEV_KEY) || 'null'); } catch (e) {}
+    if (d && d.id && d.key) return d;
+    d = { id: hex(12), key: hex(32), name: 'ذاكرلي', status: '' };
+    try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) {}
+    return d;
+  }
+  function saveDevice(d) { try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) {} }
+
+  var cached = { token: '', exp: 0 };
+  function register() {
+    var d = device();
+    return fetch(WORKER + '/device/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ device_id: d.id, device_key: d.key, name: 'ذاكرلي' })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || j.ok === false) throw new Error('register');
+      d.status = j.status || 'pending';
+      saveDevice(d);
+      return d;
+    });
+  }
+  function token() {
+    if (cached.token && Date.now() < cached.exp) return Promise.resolve(cached.token);
+    var d = device();
+    return register().then(function (dev) {
+      if (dev.status !== 'active') throw new Error('pending');
+      return fetch(WORKER + '/session', {
+        headers: { 'x-device-id': dev.id, 'x-device-key': dev.key }
+      });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('pending');
+      return r.json();
+    }).then(function (j) {
+      cached.token = j.token || '';
+      cached.exp = Date.now() + 40 * 60 * 1000;
+      return cached.token;
+    });
+  }
+
+  /* ---------- قراءة الملف ---------- */
+  function readFile(f) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      if (/^image\//.test(f.type) || f.type === 'application/pdf') {
+        reader.onload = function () {
+          var s = String(reader.result || '');
+          resolve({ kind: 'image', name: f.name, mime: f.type, data: s.slice(s.indexOf(',') + 1) });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(f);
+      } else {
+        reader.onload = function () { resolve({ kind: 'text', name: f.name, mime: 'text/plain', text: String(reader.result || '') }); };
+        reader.onerror = reject;
+        reader.readAsText(f);
+      }
+    });
+  }
+
+  fileEl.addEventListener('change', function () {
+    var f = fileEl.files && fileEl.files[0];
+    if (!f) return;
+    chips.innerHTML = '<span class="chip">بيقرا الملف…</span>';
+    readFile(f).then(function (a) {
+      attachment = a;
+      chips.innerHTML = '<span class="chip">' + a.name + '</span>';
+      if (a.kind === 'text') notes.value = a.text.slice(0, 20000);
+    }).catch(function () {
+      chips.innerHTML = '';
+      setState('مش قادر أقرا الملف ده.', true);
+    });
+  });
+
+  /* ---------- الموديل ---------- */
+  var SYS = 'انت مساعد مذاكرة للطلبة المصريين. بتاخد نص درس أو صورة منه، وترجّع JSON بس من غير أي كلام تاني بالشكل ده بالظبط: ' +
+    '{"summary":"ملخص عربي واضح في 5 إلى 8 سطور، بنقط، بالمصري البسيط","questions":[{"q":"سؤال","options":["أ","ب","ج","د"],"answer":0}]} ' +
+    'اعمل من 4 لـ 6 أسئلة اختيار من متعدد، والإجابة الصح في خانة answer برقمها من 0. ممنوع أي شرح بره الـJSON.';
+
+  function parseJson(text) {
+    var t = String(text || '').trim();
+    t = t.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a !== -1 && b > a) t = t.slice(a, b + 1);
+    return JSON.parse(t);
+  }
+
+  function ask(message, att) {
+    return token().then(function (tok) {
+      return fetch(WORKER + '/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok },
+        body: JSON.stringify({
+          conversation_id: 'zakerli-' + device().id,
+          message: message,
+          extra: '',
+          system_prompt: SYS,
+          model: 'gemini-helium',
+          attachments: att ? [{ kind: att.kind, name: att.name, mime: att.mime, data: att.kind === 'text' ? att.text : att.data }] : []
+        })
+      });
+    }).then(function (res) {
+      if (res.status === 401 || res.status === 403) throw new Error('pending');
+      if (!res.ok) throw new Error('http');
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') !== -1) {
+        return res.json().then(function (j) { return j.reply || j.text || ''; });
+      }
+      var reader = res.body.getReader();
+      var dec = new TextDecoder('utf-8');
+      var buf = '', full = '';
+      function eat(chunk, last) {
+        buf += chunk;
+        var parts = buf.split('\n');
+        if (!last) buf = parts.pop();
+        parts.forEach(function (line) {
+          line = line.trim();
+          if (!line || line.indexOf('data:') !== 0) return;
+          var d = line.slice(5).trim();
+          if (!d || d === '[DONE]') return;
+          try {
+            var o = JSON.parse(d);
+            full += (o.text || o.delta || o.reply || (o.choices && o.choices[0] && o.choices[0].delta && o.choices[0].delta.content) || '');
+          } catch (e) { full += d; }
+        });
+      }
+      return (function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) { eat('', true); return full; }
+          eat(dec.decode(r.value, { stream: true }), false);
+          return pump();
+        });
+      })();
+    });
+  }
+
+  /* ---------- العرض ---------- */
+  function renderSummary(text) { summaryEl.textContent = text; summaryCard.classList.remove('hidden'); }
+
+  var answered = 0, correct = 0, total = 0;
+  function renderQuiz(qs) {
+    quizEl.innerHTML = '';
+    answered = 0; correct = 0; total = qs.length;
+    scoreEl.textContent = '';
+    qs.forEach(function (q, qi) {
+      var box = document.createElement('div');
+      box.className = 'q';
+      var t = document.createElement('div');
+      t.className = 'q-text';
+      t.textContent = (qi + 1) + '. ' + q.q;
+      box.appendChild(t);
+      (q.options || []).forEach(function (opt, oi) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'opt';
+        b.textContent = opt;
+        b.addEventListener('click', function () {
+          if (box.dataset.done) return;
+          box.dataset.done = '1';
+          answered++;
+          if (oi === Number(q.answer)) { b.classList.add('ok'); correct++; }
+          else {
+            b.classList.add('bad');
+            var right = box.querySelectorAll('.opt')[Number(q.answer)];
+            if (right) right.classList.add('ok');
+          }
+          scoreEl.textContent = 'جاوبت ' + answered + ' من ' + total + ' · صح ' + correct;
+          if (answered === total) {
+            var p = loadProgress();
+            p.sessions = (p.sessions || 0) + 1;
+            p.lastScore = correct;
+            p.lastTotal = total;
+            saveProgress(p);
+            scoreEl.textContent += ' — خلصت! نتيجة ' + correct + '/' + total;
+          }
+        });
+        box.appendChild(b);
+      });
+      quizEl.appendChild(box);
+    });
+    quizCard.classList.remove('hidden');
+  }
+
+  /* ---------- الصوت ---------- */
+  var voiceOn = false;
+  function speak(text) {
+    if (!window.speechSynthesis) { setState('المتصفح ده مش بيدعم القراءة بالصوت.', true); return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var clean = String(text || '').replace(/[*_#>|`]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    var u = new SpeechSynthesisUtterance(clean.slice(0, 3000));
+    var voices = speechSynthesis.getVoices() || [];
+    var ar = null;
+    for (var i = 0; i < voices.length; i++) {
+      if (String(voices[i].lang || '').toLowerCase().indexOf('ar') === 0) { ar = voices[i]; if (/ar-eg/i.test(voices[i].lang)) break; }
+    }
+    if (ar) { u.voice = ar; u.lang = ar.lang; } else u.lang = 'ar-EG';
+    u.rate = 1;
+    speechSynthesis.speak(u);
+  }
+  document.getElementById('speak').addEventListener('click', function () { speak(summaryEl.textContent); });
+  document.getElementById('stopSpeak').addEventListener('click', function () { try { speechSynthesis.cancel(); } catch (e) {} });
+
+  /* ---------- التشغيل ---------- */
+  function run() {
+    var text = notes.value.trim();
+    if (!text && !attachment) { setState('الصق نص الدرس أو ارفع صورة الأول.', true); return; }
+    goBtn.disabled = true;
+    goBtn.innerHTML = '<span class="spin"></span> بشتغل…';
+    setState('بقرا الدرس وبعمل ملخص وأسئلة…');
+    gateCard.classList.add('hidden');
+    summaryCard.classList.add('hidden');
+    quizCard.classList.add('hidden');
+
+    var msg = 'لخّص الدرس ده واعمل عليه أسئلة.\n\n' + text;
+    ask(msg, attachment).then(function (raw) {
+      var data;
+      try { data = parseJson(raw); } catch (e) { data = null; }
+      if (!data || !data.summary) {
+        // لو الموديل رد نص عادي، بنعرضه كملخص من غير أسئلة
+        renderSummary(String(raw || '').slice(0, 4000));
+        setState('الموديل رد من غير أسئلة المرة دي — جرّب تاني لو عايز أسئلة.', true);
+        return;
+      }
+      renderSummary(data.summary);
+      if (data.questions && data.questions.length) renderQuiz(data.questions);
+      var p = loadProgress();
+      if (!p.sessions) saveProgress(p);
+      setState('');
+    }).catch(function (err) {
+      var m = String(err && err.message || '');
+      if (m === 'pending') {
+        gateCard.classList.remove('hidden');
+        setState('الجهاز لسه مستني موافقة.', true);
+      } else if (m === 'http') {
+        setState('السيرفر رفض الطلب — جرّب تاني بعد شوية.', true);
+      } else {
+        setState('مش قادر أوصل للسيرفر — اتأكد إن النت شغال.', true);
+      }
+    }).then(function () {
+      goBtn.disabled = false;
+      goBtn.textContent = 'لخّص واعمل أسئلة';
+    });
+  }
+  goBtn.addEventListener('click', run);
+  document.getElementById('retry').addEventListener('click', function () {
+    cached.token = '';
+    var d = device(); d.status = ''; saveDevice(d);
+    run();
+  });
+
+  paintProgress();
+})();
+</script>
+</body>
+</html>
