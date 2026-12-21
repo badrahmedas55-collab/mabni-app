@@ -1040,6 +1040,8 @@ code, pre, .mono {
 .frame-wrap {
   position: relative;
   height: 380px;
+  max-height: 560px;
+  overflow: auto;
   background: #fff;
   border-bottom: 1px solid var(--line-soft);
 }
@@ -3472,7 +3474,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - لمس: أي زرار أو عنصر بيتداس ارتفاعه 44 بكسل على الأقل، وtouch-action: manipulation، ومفيش تفاعل بالـhover بس.
 - عربي RTL، وخط مقروء، وألوان واضحة.
 - مفيش زرار ميت: كل زرار بيعمل حاجة فعلًا.
-- لو الطلب لعبة: ارسم على canvas أو DOM بيملا عرض الشاشة (مش مربع صغير ثابت)، تحكم باللمس (أزرار كبيرة أو سحب) وبالكيبورد، زر إعادة، واللعبة بتوقف لما التاب يتقفل.
+- لو الطلب لعبة: ارسم على canvas أو DOM بيملا عرض الشاشة (مش مربع صغير ثابت)، وتحكم باللمس الأول: أزرار كبيرة ظاهرة على الشاشة (يمين/شمال/فوق/ضرب) أو سحب بالإصبع، وممنوع الاعتماد على الكيبورد لوحده، وزر إعادة، واللعبة بتوقف لما التاب يتقفل.
 - لو الطلب موقع: هيدر + أقسام + فوتر، وكل قسم بيتظبط على الموبايل.
 - لو الطلب أداة: الإدخال واضح، النتيجة بتظهر فورًا، وزر مسح.
 - لو الطلب آلة حاسبة: شبكة الأرقام ٣ أعمدة × ٤ صفوف بترتيب ثابت (7 8 9 / 4 5 6 / 1 2 3 / 0) وكل صف dir="ltr" جوه الصفحة العربي، وفاصلة عشرية، و«=» في صف كامل لوحدها أو آخر عمود، وممنوع ترتيب الأرقام بالعربي من اليمين.
@@ -3487,6 +3489,308 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - البلوك ده بيعمل مهمة حقيقية على السيرفر، بتتنفذ كل يوم في الميعاد ده حتى لو التطبيق مقفول.
 - قبله جملة واحدة بس تقول عملت إيه، وبعده سطر واحد يقول إنه يقدر يشوفها ويحذفها من الإعدادات ← المهام.
 - لو الطلب مش متكرر (مرة واحدة بس) متعملش مهمة، جاوب عادي.
+
+# الريل (لما الطلب فيه «ريل» أو «فيديو تيك توك» أو «ستوري»)
+- أي طلب فيه «ريل» أو «فيديو تيك توك» أو «ستوري» أو «سلايدات بتتقلب»: طلّع صفحة ريل عمودية 9:16.
+- ابدأ من القالب ده بالظبط وعدّل عليه (الصور، الكابشن، المدة).
+- الصفحة بتتقاس على الشاشة (aspect-ratio: 9/16، max-width 400px) ومبتطلعش سكرول أفقي.
+- السلايدات بتتقلب كل 2-3 ثواني بحركة خفيفة، والكابشن الكبير في النص بيظهر كلمة كلمة زي التيك توك.
+- زر «نزّل الفيديو» بيسجل بـMediaRecorder من الـcanvas وبينزّل الملف لوحده (mp4 أو webm حسب المتصفح).
+- مفيش موسيقى محفوظة الحقوق جوه الصفحة، ومفيش مكتبة خارجية ولا سيرفر.
+
+\`\`\`html
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ريل</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #0b0b0d; color: #f2f4f7;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 14px 28px; }
+  .wrap { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
+  .stage { width: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden;
+    background: #111; box-shadow: 0 12px 40px rgba(0,0,0,.55); display: block; }
+  .row { display: flex; gap: 8px; }
+  button, label.file { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid #2a2f36;
+    background: #171a1f; color: #f2f4f7; font: inherit; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    touch-action: manipulation; }
+  button.primary { background: #1f7a4d; border-color: #2a8f5c; color: #fff; }
+  button:disabled { opacity: .5; }
+  input[type=file] { display: none; }
+  textarea { width: 100%; min-height: 76px; border-radius: 12px; border: 1px solid #2a2f36;
+    background: #171a1f; color: #f2f4f7; font: inherit; font-size: 14px; padding: 10px 12px;
+    resize: vertical; line-height: 1.6; }
+  .hint { margin: 0; font-size: 12px; color: #8b95a1; line-height: 1.7; }
+  .state { margin: 0; font-size: 12.5px; color: #8b95a1; min-height: 18px; }
+  .state.ok { color: #4ade80; }
+  a.dl { display: none; min-height: 44px; align-items: center; justify-content: center;
+    border-radius: 12px; background: #1f7a4d; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
+  a.dl.on { display: flex; }
+  .thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .thumbs img { width: 54px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid #2a2f36; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="c" class="stage" width="1080" height="1920"></canvas>
+
+  <div class="row">
+    <label class="file" for="pick">صوّر أو اختار سكرين شوتس</label>
+    <input id="pick" type="file" accept="image/*" multiple>
+  </div>
+
+  <div class="thumbs" id="thumbs"></div>
+
+  <textarea id="cap" placeholder="اكتب الكابشن هنا. كل سطر = مشهد جديد">أول مشهد من الريل
+تاني مشهد بيتقلب لوحده
+وآخر مشهد يقفل الحكاية</textarea>
+
+  <div class="row">
+    <button id="play" type="button">شغّل المعاينة</button>
+    <button id="rec" class="primary" type="button">نزّل الفيديو</button>
+  </div>
+
+  <a id="dl" class="dl" href="#">تنزيل الملف</a>
+  <p class="state" id="state">حطّ صورك، واكتب سطر لكل مشهد، وبعدين «نزّل الفيديو».</p>
+  <p class="hint">الصور بتتقلب كل ثانيتين ونص، والكابشن بيظهر كلمة كلمة. التسجيل بيحصل على جهازك، ومفيش أي موسيقى محفوظة الحقوق — لو عايز صوت ضيفه من برنامج المونتاج بعد التنزيل.</p>
+</div>
+
+<script>
+(function () {
+  var W = 1080, H = 1920;
+  var c = document.getElementById('c');
+  var x = c.getContext('2d');
+  var pick = document.getElementById('pick');
+  var capEl = document.getElementById('cap');
+  var playBtn = document.getElementById('play');
+  var recBtn = document.getElementById('rec');
+  var dl = document.getElementById('dl');
+  var stateEl = document.getElementById('state');
+  var thumbs = document.getElementById('thumbs');
+
+  var SLIDE_MS = 2500;
+  var images = [];
+  var playing = false;
+  var startedAt = 0;
+  var raf = null;
+
+  // خلفية مؤقتة لحد ما الصور تتحمّل
+  function placeholder(i) {
+    var g = x.createLinearGradient(0, 0, W, H);
+    var hues = [200, 265, 330, 25, 160];
+    var h = hues[i % hues.length];
+    g.addColorStop(0, 'hsl(' + h + ',45%,22%)');
+    g.addColorStop(1, 'hsl(' + ((h + 40) % 360) + ',40%,10%)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+  }
+
+  function drawCover(img) {
+    var ir = img.width / img.height;
+    var cr = W / H;
+    var w, h, dx, dy;
+    if (ir > cr) { h = H; w = H * ir; dx = (W - w) / 2; dy = 0; }
+    else { w = W; h = W / ir; dx = 0; dy = (H - h) / 2; }
+    x.drawImage(img, dx, dy, w, h);
+  }
+
+  function captionFor(i) {
+    var lines = String(capEl.value || '').split('\\n').map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length; });
+    if (!lines.length) return '';
+    return lines[i % lines.length];
+  }
+
+  function wrapWords(words, maxW) {
+    var lines = [], line = [];
+    for (var i = 0; i < words.length; i++) {
+      var test = line.concat([words[i]]).join(' ');
+      if (x.measureText(test).width > maxW && line.length) { lines.push(line); line = [words[i]]; }
+      else line.push(words[i]);
+    }
+    if (line.length) lines.push(line);
+    return lines;
+  }
+
+  function drawCaption(text, reveal, total) {
+    if (!text) return;
+    var size = 78;
+    x.font = '800 ' + size + 'px system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
+    var words = text.split(/\s+/).filter(Boolean);
+    var shown = Math.max(1, Math.round(reveal * words.length));
+    var lines = wrapWords(words, W - 200);
+    var lh = size * 1.45;
+    var top = H * 0.56 - (lines.length - 1) * lh / 2;
+
+    // تظليل خفيف تحت الكابشن عشان الكلام يبان على أي صورة
+    var g = x.createLinearGradient(0, top - size, 0, top + lines.length * lh + size * 0.4);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.45)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    x.fillRect(0, top - size, W, lines.length * lh + size);
+
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    var n = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var lineText = lines[i].join(' ');
+      var cy = top + i * lh;
+      x.lineWidth = 12;
+      x.strokeStyle = 'rgba(0,0,0,0.85)';
+      x.lineJoin = 'round';
+      // الكلمات اللي ظهرت بس هي اللي بتترسم
+      var lineWords = lines[i];
+      var visible = [];
+      for (var j = 0; j < lineWords.length; j++) {
+        if (n < shown) { visible.push(lineWords[j]); n++; } else break;
+      }
+      var visText = visible.join(' ');
+      if (!visText) continue;
+      var w = x.measureText(visText).width;
+      var left = (W - w) / 2;
+      x.strokeText(visText, W / 2, cy);
+      x.fillStyle = '#ffffff';
+      x.fillText(visText, W / 2, cy);
+      // الجزء المخفي بيفضل مكانه محجوز عشان الكابشن ميتزحلقش
+      if (visible.length < lineWords.length) {
+        x.fillStyle = 'rgba(255,255,255,0.14)';
+        var rest = lineWords.slice(visible.length).join(' ');
+        x.textAlign = 'right';
+        x.fillText(rest, left - 14, cy);
+        x.textAlign = 'center';
+      }
+    }
+  }
+
+  function frame(now) {
+    if (!startedAt) startedAt = now;
+    var t = playing ? (now - startedAt) : 0;
+    var idx = Math.floor(t / SLIDE_MS) % Math.max(1, images.length || 3);
+    var local = (t % SLIDE_MS) / SLIDE_MS;
+
+    x.clearRect(0, 0, W, H);
+    if (images[idx]) drawCover(images[idx]);
+    else placeholder(idx);
+
+    // حركة خفيفة: زوم بسيط على الصورة
+    var text = captionFor(idx);
+    drawCaption(text, Math.min(1, local * 1.15), 1);
+
+    if (playing) raf = requestAnimationFrame(frame);
+  }
+
+  function paintOnce() {
+    startedAt = 0;
+    frame(performance.now());
+  }
+
+  pick.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(pick.files || []);
+    images = [];
+    thumbs.innerHTML = '';
+    files.forEach(function (f) {
+      var url = URL.createObjectURL(f);
+      var img = new Image();
+      img.onload = function () { paintOnce(); };
+      img.src = url;
+      images.push(img);
+      var t = document.createElement('img');
+      t.src = url;
+      thumbs.appendChild(t);
+    });
+    stateEl.textContent = files.length ? ('جهّزت ' + files.length + ' صورة.') : '';
+    stateEl.className = 'state';
+    paintOnce();
+  });
+
+  capEl.addEventListener('input', function () { if (!playing) paintOnce(); });
+
+  playBtn.addEventListener('click', function () {
+    if (playing) {
+      playing = false;
+      playBtn.textContent = 'شغّل المعاينة';
+      if (raf) cancelAnimationFrame(raf);
+      return;
+    }
+    playing = true;
+    startedAt = 0;
+    playBtn.textContent = 'وقّف المعاينة';
+    raf = requestAnimationFrame(frame);
+  });
+
+  function pickMime() {
+    var list = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < list.length; i++) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i];
+    }
+    return '';
+  }
+
+  recBtn.addEventListener('click', function () {
+    if (!c.captureStream || !window.MediaRecorder) {
+      stateEl.textContent = 'المتصفح ده مش بيسجل فيديو. جرّب من كروم.';
+      return;
+    }
+    var lines = String(capEl.value || '').split('\\n').filter(function (s) { return s.trim().length; });
+    var count = Math.max(images.length || 3, lines.length || 1);
+    var total = count * SLIDE_MS;
+
+    recBtn.disabled = true;
+    dl.classList.remove('on');
+    stateEl.className = 'state';
+    stateEl.textContent = 'بيتسجل… استنى ' + Math.round(total / 1000) + ' ثانية.';
+
+    playing = true;
+    startedAt = 0;
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+
+    var stream = c.captureStream(30);
+    var mime = pickMime();
+    var rec;
+    try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+    catch (e) {
+      stateEl.textContent = 'مش قادر أبدأ التسجيل على المتصفح ده.';
+      recBtn.disabled = false;
+      return;
+    }
+    var chunks = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      stream.getTracks().forEach(function (tr) { tr.stop(); });
+      playing = false;
+      playBtn.textContent = 'شغّل المعاينة';
+      if (raf) cancelAnimationFrame(raf);
+      var type = (chunks[0] && chunks[0].type) || mime || 'video/webm';
+      var blob = new Blob(chunks, { type: type });
+      var url = URL.createObjectURL(blob);
+      var ext = type.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+      dl.href = url;
+      dl.download = 'reel.' + ext;
+      dl.textContent = 'تنزيل الريل (' + Math.round(blob.size / 1024) + ' كيلو)';
+      dl.classList.add('on');
+      dl.click();
+      stateEl.className = 'state ok';
+      stateEl.textContent = 'خلص التسجيل — الملف ' + Math.round(blob.size / 1024) + ' كيلو.';
+      recBtn.disabled = false;
+      recBtn.textContent = 'سجّل تاني';
+    };
+    rec.start();
+    setTimeout(function () { if (rec.state !== 'inactive') rec.stop(); }, total);
+  });
+
+  paintOnce();
+})();
+<\/script>
+</body>
+</html>
+
+\`\`\`
 
 # تنسيق الرد
 - Markdown بسيط: **عريض** للمهم، قوائم قصيرة، \`كود\` سطري.
@@ -6478,6 +6782,19 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       iframe.setAttribute('title', 'معاينة ' + v.title);
       const doc = buildPreviewDoc(v.html);
       iframe.srcdoc = /^<!doctype/i.test(doc) ? doc : '<!DOCTYPE html>' + doc;
+      // بعد التحميل: لو المحتوى أطول من الكارت، نكبّر الكارت لحد 560px والباقي سكرول جوه
+      iframe.addEventListener('load', function () {
+        try {
+          const d = iframe.contentDocument;
+          if (!d) return;
+          const h = Math.max(d.documentElement.scrollHeight || 0, d.body ? d.body.scrollHeight : 0);
+          if (h > 0) frameWrap.style.height = Math.min(560, Math.max(380, h + 4)) + 'px';
+          // لو الصفحة قافلة السكرول بنفسها، بنسمح بيه عشان مفيش صف يختفي
+          const st = d.createElement('style');
+          st.textContent = 'html,body{overflow-y:auto !important;height:auto !important;min-height:100% !important;}';
+          d.head.appendChild(st);
+        } catch (e) { /* cross-origin أو لسه بيحمّل */ }
+      });
       frameWrap.appendChild(iframe);
 
       const closeBtn = document.createElement('button');
@@ -7778,14 +8095,37 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   // بنحوّل الفقاعة المؤقتة لرسالة نهائية في نفس مكانها بالظبط
-  function commitTurn(turn) {
-    if (turn.conv !== state.current) {
-      if (turn.el && turn.el.parentNode) turn.el.remove();
-      return null;
+  // الرد خلص والمستخدم بقى في محادثة تانية — بنحفظه في محادثته هو بالـid
+  async function saveTurnElsewhere(turn, text) {
+    const id = turn.conv && turn.conv.id;
+    if (!id) return null;
+    let conv = null;
+    try { conv = await S.getConversation(id); } catch (e) { conv = null; }
+    if (!conv) conv = turn.conv;
+    if (!conv || !Array.isArray(conv.messages)) return null;
+    conv.messages.push({ role: 'model', text: text, ts: Date.now() });
+    if (!conv.title || conv.title === 'محادثة جديدة') {
+      const firstUser = conv.messages.filter(function (m) { return m.role === 'user'; })[0];
+      if (firstUser) {
+        conv.title = String(firstUser.text || '').replace(/\s+/g, ' ').slice(0, 42) || 'محادثة جديدة';
+      }
     }
+    conv.updatedAt = Date.now();
+    try { await S.saveConversation(conv); } catch (e) { /* بنحاول تاني تحت */ }
+    try { await refreshConversations(); } catch (e) { /* فاضي */ }
+    if (turn.el && turn.el.parentNode) turn.el.remove();
+    toast('رد «' + String(conv.title || 'محادثة').slice(0, 24) + '» خلص واتحفظ');
+    return conv;
+  }
+
+  function commitTurn(turn) {
     const text = String(turn.acc || '').trim();
     if (!text) {
       if (turn.el && turn.el.parentNode) turn.el.remove();
+      return null;
+    }
+    if (turn.conv !== state.current) {
+      saveTurnElsewhere(turn, text);
       return null;
     }
 
@@ -7920,11 +8260,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         continueTail = '';
       }
       const used = modelFromMeta(result && result.meta);
-      // الوركر بيحط سطر تغيير الموديل بنفسه — منكررش السطر مرتين
-      const workerSaidIt = /اتنقلت مؤقت|عليه ضغط|مش متاح دلوقتي/.test(String(result && result.text || ''));
-      if (used && used !== state.settings.model && !workerSaidIt) {
-        turn.notice = 'الرد ده جاي من موديل «' + usedModelLabel(used) + '» بدل «' +
-          usedModelLabel(state.settings.model) + '» لأنه مش متاح دلوقتي.';
+      // سطر تغيير الموديل اتشال خلاص — لو الوركر حطّه في الرد بنشيله من النص
+      if (result && typeof result.text === 'string') {
+        result.text = result.text
+          .replace(/^.*(اتنقلت مؤقت|جاي من موديل|الرد ده من موديل).*$/gm, '')
+          .trim();
       }
     } catch (err) {
       if (err && err.code === 'truncated' && err.partial) {
