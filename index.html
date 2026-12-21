@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221131800">
+<meta name="mabni-build" content="20261221131949">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -4689,7 +4689,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   function frameKind(obj, eventName) {
     const t = (obj && (obj.type || obj.event || obj.kind)) || eventName || '';
-    if (/^(meta|delta|done|error)$/i.test(t)) return t.toLowerCase();
+    if (/^(stage|meta|delta|done|error)$/i.test(t)) return t.toLowerCase();
     if (obj && typeof (obj.text || obj.delta || obj.content) === 'string') return 'delta';
     return '';
   }
@@ -4765,8 +4765,18 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       const kind = frameKind(obj, eventName);
       eventName = '';
 
+      if (kind === 'stage') {
+        // الوركر بيقول هو في أنهي مرحلة — بنعرضها في الدايرة زي ما هي
+        const label = obj && (obj.label || obj.stage);
+        if (label && typeof opts.onStage === 'function') {
+          try { opts.onStage(String(label)); } catch (e) { /* مفيش */ }
+        }
+        return;
+      }
       if (kind === 'meta') { meta = obj; return; }
       if (kind === 'error') throw makeErr('server-error', (obj && (obj.message || obj.error)) || '');
+      // نوع مش معروف؟ بنتجاهله بهدوء بدل ما نلزق نص غريب في الرد
+      if (kind && kind !== 'delta' && kind !== 'done') return;
       const piece = frameText(obj);
       if (piece) {
         full += piece;
@@ -8350,7 +8360,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     long: 'لسه شغال…'
   };
 
-  function setWorkOrb(on, phase) {
+  function setWorkOrb(on, phase, customLabel) {
     const el = document.getElementById('workOrb');
     const slot = document.getElementById('orbSlot');
     if (!el) return;
@@ -8366,7 +8376,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     const st = phase || el.getAttribute('data-state') || 'thinking';
     el.setAttribute('data-state', st);
     const lab = el.querySelector('.orb-label');
-    if (lab) lab.textContent = ORB_LABEL[st] || ORB_LABEL.thinking;
+    if (lab) lab.textContent = customLabel || ORB_LABEL[st] || ORB_LABEL.thinking;
   }
 
   function syncStreamingUi(label) {
@@ -8634,12 +8644,19 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         paintTurn(turn);
       };
 
+      // مراحل الوركر الحقيقية: «بيدور على النت…» / «بيقرا الصفحة…» وهكذا
+      const onStage = function (label) {
+        if (!label || turn.acc) return;
+        setWorkOrb(true, 'thinking', label);
+      };
+
       if (useWorker()) {
         const reqText = msg ? [msg.text, msg.files].filter(Boolean).join('\n\n') : '';
         result = await W.chat({
           url: state.settings.workerUrl,
           key: state.settings.workerKey,
           conversationId: state.current.id,
+          onStage: onStage,
           message: reqText,
           extra: G.buildExtra(historyUpTo(msg)) + (turn.editOf
             ? [String.fromCharCode(10), 'دي نسخة من التطبيق اللي لسه بيتبني دلوقتي. عدّل عليها وكمّلها من عندها، ومتبدأش من الأول:', '```html',
