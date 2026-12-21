@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221140655">
+<meta name="mabni-build" content="20261221140812">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3048,6 +3048,10 @@ label.btn { display: inline-flex; align-items: center; justify-content: center; 
 .money-form input[type="text"] { flex: 1 1 100%; }
 .money-form input.small { flex: 1 1 auto; }
 .money-form .btn { flex: 0 0 auto; }
+.pool-card { background: #141414; border: 1px solid #212121; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+.pool-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pool-head strong { font-size: 14px; color: #fff; }
+.pool-head span { font-size: 12px; color: var(--muted); direction: rtl; }
 </style>
 </head>
 <body>
@@ -3453,14 +3457,9 @@ label.btn { display: inline-flex; align-items: center; justify-content: center; 
         <button id="poolNext" class="icon-btn" type="button" aria-label="الشهر اللي جاي">›</button>
       </div>
       <p class="set-note">المتحصل: <span id="poolSum">—</span></p>
-      <div class="pool-block">
-        <div class="set-block-title">دفعوا</div>
-        <ul id="poolPaid" class="pool-list"></ul>
-      </div>
-      <div class="pool-block">
-        <div class="set-block-title">لسه</div>
-        <ul id="poolUnpaid" class="pool-list"></ul>
-      </div>
+      <ul id="poolList" class="pool-list"></ul>
+      <ul id="poolPaid" class="pool-list hidden"></ul>
+      <ul id="poolUnpaid" class="pool-list hidden"></ul>
     </div>
     <div class="set-block">
       <div class="set-block-title">جمعية جديدة</div>
@@ -10881,8 +10880,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         items.slice(0, 200).forEach(function (it) {
           var li = document.createElement('li');
           li.className = 'log-row';
-          var name = it.merchant || it.shop || it.title || it.text || it.note || 'مصروف';
-          var when = it.created_at || it.ts || it.date;
+          var name = it.vendor || it.merchant || it.shop || it.title || it.note || it.text || 'مصروف';
+          var when = it.spent_at || it.created_at || it.ts || it.date;
           var whenTxt = '';
           if (when) {
             var d = new Date(when);
@@ -10933,13 +10932,18 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var amount = a && a.value ? Number(a.value) : null;
     if (!text && !amount) { moneyStatus('اكتب المصروف أو المبلغ الأول.', 'err'); return; }
     var body = {};
-    if (text) body.text = text;
-    if (amount != null && isFinite(amount)) body.amount = amount;
+    var line = text;
+    if (amount != null && isFinite(amount)) line = (text ? text + ' ' : '') + amount;
+    if (line) body.text = line;
+    if (amount != null && isFinite(amount) && !text) body.amount = amount;
     moneyStatus('بسجّل…');
     post('/expense', body).then(function (j) {
       if (t) t.value = '';
       if (a) a.value = '';
-      moneyStatus('اتسجل.', 'ok');
+      var pr = j.parsed || {};
+      var ex = j.expense || {};
+      var amt = pr.amount != null ? pr.amount : ex.amount;
+      moneyStatus('اتسجل' + (amt != null ? ': ' + money(amt) : '') + (pr.vendor ? ' — ' + pr.vendor : '') + '.', 'ok');
       loadMoney();
     }).catch(function (e) {
       moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أسجّل المصروف — جرّب تاني.', 'err');
@@ -10964,11 +10968,48 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     s.className = 'set-note' + (cls ? ' ' + cls : '');
   }
 
+  function renderPoolList(host, pools) {
+    if (!host) return;
+    host.innerHTML = '';
+    if (!pools || !pools.length) {
+      host.innerHTML = '<li class="log-empty">مفيش جمعية الشهر ده.</li>';
+      return;
+    }
+    pools.forEach(function (p) {
+      var li = document.createElement('li');
+      li.className = 'pool-card';
+      var head = '<div class="pool-head"><strong>' + esc(p.name || 'جمعية') + '</strong>' +
+        '<span>' + esc(money(p.collected != null ? p.collected : 0)) + ' من ' + esc(money(p.expected != null ? p.expected : 0)) + '</span></div>';
+      var rows = (p.members || []).map(function (m) {
+        var name = m.member || m.name || '';
+        var ok = m.paid === true;
+        return '<li class="log-row"><span class="log-main"><span class="log-title">' + esc(name) + '</span>' +
+          '<span class="log-detail">' + (ok ? 'دفع ' + esc(money(m.amount || p.amount_due)) : 'لسه ' + esc(money(p.amount_due))) + '</span></span>' +
+          '<span class="log-time">' + (ok ? 'دفع' : '—') + '</span></li>';
+      }).join('');
+      li.innerHTML = head + '<ul class="pool-list">' + rows + '</ul>';
+      host.appendChild(li);
+    });
+  }
+
   function renderPool(j) {
     var paid = document.getElementById('poolPaid');
     var unpaid = document.getElementById('poolUnpaid');
     var sum = document.getElementById('poolSum');
     if (!paid || !unpaid) return;
+
+    if (j && Array.isArray(j.pools)) {
+      var all = j.pools;
+      var got = 0, exp = 0;
+      all.forEach(function (p) { got += Number(p.collected || 0); exp += Number(p.expected || 0); });
+      if (sum) sum.textContent = money(got) + ' من ' + money(exp);
+      if (paid) paid.innerHTML = '';
+      if (unpaid) unpaid.innerHTML = '';
+      var host = document.getElementById('poolList');
+      if (host) renderPoolList(host, all);
+      return;
+    }
+
     var members = j.members || [];
     var paidList = j.paid || [];
     var unpaidList = j.unpaid || [];
