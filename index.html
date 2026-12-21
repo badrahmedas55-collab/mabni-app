@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221131620">
+<meta name="mabni-build" content="20261221131800">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -8585,11 +8585,29 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       '<div class="app-building">' + notice + ' <span class="typing"><i></i><i></i><i></i></span></div>';
   }
 
+  // لو فيه دور شغال وفيه كود HTML بيتجمع، والرسالة الجديدة شكلها تعديل — نرجّع الكود ده
+  function runningBuildText(msg) {
+    const text = String((msg && msg.text) || '').trim();
+    if (!text || text.length > 80) return '';
+    if (!/(خلي|خليها|خليه|غيّر|غير|بدّل|بدل|زوّد|زود|شيل|احذف|كبّر|صغّر|عدّل|عدل|ضيف|حط)/.test(text)) return '';
+    for (let i = state.turns.length - 1; i >= 0; i--) {
+      const t = state.turns[i];
+      if (t === msg) continue;
+      const acc = String(t.acc || '');
+      if (acc.indexOf('```html') === -1) continue;
+      return acc;
+    }
+    return '';
+  }
+
   async function startTurn(msg, atts) {
     if (!state.current) newConversation();
 
     const turn = newTurn(msg, atts, 'chat');
     syncStreamingUi();
+
+    // لو فيه بناء شغال والرسالة شكلها تعديل: ناخد اللي اتجمع لحد اللحظة كسياق
+    turn.editOf = runningBuildText(msg);
 
     if (!useWorker() && !state.settings.apiKey) {
       appendToChat(errorElement({ code: 'missing-key' }));
@@ -8623,7 +8641,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           key: state.settings.workerKey,
           conversationId: state.current.id,
           message: reqText,
-          extra: G.buildExtra(historyUpTo(msg)),
+          extra: G.buildExtra(historyUpTo(msg)) + (turn.editOf
+            ? [String.fromCharCode(10), 'دي نسخة من التطبيق اللي لسه بيتبني دلوقتي. عدّل عليها وكمّلها من عندها، ومتبدأش من الأول:', '```html',
+               String(turn.editOf).slice(-9000), '```'].join(String.fromCharCode(10))
+            : ''),
           attachments: turn.atts.map(function (a) {
             return { kind: a.kind, name: a.name, mime: a.mime, data: a.data };
           }),
