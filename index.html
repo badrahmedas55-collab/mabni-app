@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221132616">
+<meta name="mabni-build" content="20261221132814">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -6065,8 +6065,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     try { j = await res.json(); } catch (e) { j = null; }
     if (res.status === 403) throw makeErr('changed');
     if (!res.ok || !j || j.ok === false) {
-      var code = (j && j.error && j.error.code) || '';
-      var err = makeErr(code === 'no-files' ? 'no-files' : 'publish-failed');
+      var code = (j && j.error && j.error.code) || 'publish-failed';
+      var err = makeErr(code);
       err.detail = (j && j.error && j.error.message) || '';
       throw err;
     }
@@ -6257,6 +6257,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   GH.describeError = function (err) {
     if (err && err.code === 'changed') return { text: 'الملف اتغير قبل النشر — هنشر النسخة الأخيرة تاني.', link: '', linkText: '' };
     if (err && err.code === 'publish-failed') return { text: 'مش قادر أنشر دلوقتي — جرب تاني.', link: '', linkText: '' };
+    // أي رسالة مفهومة راجعة من السيرفر (زي «كترت طلبات النشر») بنوريها زي ما هي
+    if (err && err.detail && err.code !== 'changed') return { text: String(err.detail).slice(0, 160), link: '', linkText: '' };
     const info = describe(err);
     // بنضيف رسالة GitHub الحقيقية عشان المشكلة تبقى واضحة
     const detail = err && (err.detail || (err.data && err.data.message));
