@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221132412">
+<meta name="mabni-build" content="20261221132616">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3196,20 +3196,6 @@ body { background: #000; }
     </div>
 
     <div class="set-block">
-      <div class="set-block-title">الكونيكتورز</div>
-      <div class="set-card">
-        <button class="set-item conn-row" type="button" data-conn="github" aria-pressed="false">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="5.5" r="2.2"></circle><circle cx="6.5" cy="18.5" r="2.2"></circle><circle cx="17.5" cy="7.5" r="2.2"></circle><path d="M6.5 7.7v8.6"></path><path d="M17.5 9.7v1.3a4 4 0 0 1-4 4h-5"></path></svg></span>
-          <span class="set-label">GitHub</span>
-          <span class="conn-pill" data-role="pill">وصل</span>
-          <span class="set-chev" data-role="chev">›</span>
-        </button>
-        
-      </div>
-      <p class="set-note">التوكن بيتحفظ على جهازك، ومبيتبعتش لأي حد غير GitHub وقت النشر.</p>
-    </div>
-
-    <div class="set-block">
       <div class="set-card">
         <button id="pubRow" class="set-item" type="button">
           <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16.5V5m-3.5 3.5L12 5l3.5 3.5"></path><path d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16"></path></svg></span>
@@ -3266,16 +3252,9 @@ body { background: #000; }
     </div>
 
     <div class="set-block">
-      <div class="set-block-title">توكن GitHub</div>
-      <div class="set-card">
-        <div class="set-item">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 8 5.5 12l4 4M14.5 8l4 4-4 4"></path></svg></span>
-          <input id="ghTokenInput" class="set-input" type="password" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
-          <button id="toggleGhToken" class="set-action" type="button">إظهار</button>
-        </div>
-      </div>
-      <p class="set-note">محتاج <code>Contents</code> و <code>Pages</code> و <code>Administration</code><br><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">اعمل توكن من GitHub</a></p>
-      <p class="set-note">بيتحفظ على جهازك، وبيستخدم لما تنشر تطبيق أو موقع على لينك.</p>
+      <div class="set-block-title">مفيش حاجة تتظبط</div>
+      <p class="set-note">أي تطبيق أو موقع تعمله هيطلع جنبه كارت فيه اسم الريبو واللينك وزرار «انشر» — دوس عليه وهو يطلع على لينك يشتغل من أي موبايل.</p>
+      <p class="set-note">الروابط اللي نشرتها بتتجمع هنا، وتقدر تمسح أي واحد من السجل.</p>
     </div>
   </div>
 </div>
@@ -6060,121 +6039,135 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     };
   };
 
-  GH.publish = async function (opts) {
-    const token = opts.token;
-    if (!token) throw makeErr('missing-token');
-    const onStatus = opts.onStatus || function () {};
-    const html = opts.html || '';
-    const title = opts.title || 'تطبيق';
+    /* ---------- النشر عن طريق الوركر (من غير أي توكن) ---------- */
 
-    onStatus('بتأكد من التوكن…');
-    const user = await GH.getUser(token);
-    const owner = user.login;
+  function workerBase() {
+    var c = (window.MABNI && window.MABNI.CONFIG) || {};
+    var s = {};
+    try { s = state.settings || {}; } catch (e) { s = {}; }
+    return String(s.workerUrl || c.WORKER_URL || '').replace(/\/+$/, '');
+  }
 
-    onStatus('بعمل ريبو جديد…');
-    const base = GH.repoNameFrom(title);
-    const candidates = [
-      base,
-      base + '-2',
-      base + '-3',
-      base + '-4',
-      base + '-' + Date.now().toString(36).slice(-4)
-    ];
-
-    let repo = '';
-    for (let i = 0; i < candidates.length; i++) {
-      try {
-        const created = await api('/user/repos', {
-          token: token,
-          method: 'POST',
-          body: {
-            name: candidates[i],
-            description: 'اتعمل بـ مبني — ' + title,
-            private: false,
-            auto_init: false,
-            has_issues: false,
-            has_wiki: false,
-            has_projects: false
-          }
-        });
-        repo = created.name;
-        break;
-      } catch (e) {
-        const err = normalize(e);
-        if (err.code === 'validation') continue;   // الاسم مستخدم، بنجرب اللي بعده
-        throw err;
-      }
-    }
-    if (!repo) throw makeErr('name-taken');
-
-    // بنجهّز ملفات التثبيت (manifest + sw + أيقونات) ونحقن وسومها في الـHTML
-    const pwa = GH.buildPwa(html, { title: title });
-
-    onStatus('برفع الملف…');
-    await api('/repos/' + owner + '/' + repo + '/contents/index.html', {
-      token: token,
-      method: 'PUT',
-      body: { message: 'نسخة أولى من ' + title, content: b64(pwa ? pwa.html : html) }
-    });
-
-    let pwaOk = false;
-    if (pwa) {
-      onStatus('برفع ملفات التثبيت…');
-      try {
-        for (let i = 0; i < pwa.files.length; i++) {
-          const f = pwa.files[i];
-          const content = f.text != null ? b64(f.text) : String(f.dataUrl || '').split(',')[1];
-          if (!content) throw new Error('empty ' + f.path);
-          await api('/repos/' + owner + '/' + repo + '/contents/' + encodeURI(f.path), {
-            token: token,
-            method: 'PUT',
-            body: { message: 'ملف تثبيت: ' + f.path, content: content }
-          });
-        }
-        pwaOk = true;
-      } catch (e) {
-        pwaOk = false;
-      }
-    }
-
-    // اسم الفرع الافتراضي بيختلف من حساب لحساب
-    let branch = 'main';
+  async function wpost(path, body) {
+    var base = workerBase();
+    if (!base) throw makeErr('publish-failed');
+    var res;
     try {
-      const info = await api('/repos/' + owner + '/' + repo, { token: token });
-      if (info && info.default_branch) branch = info.default_branch;
-    } catch (e) { /* بنكمل بـ main */ }
-
-    onStatus('بشغّل GitHub Pages…');
-    try {
-      await api('/repos/' + owner + '/' + repo + '/pages', {
-        token: token,
+      res = await fetch(base + path, {
         method: 'POST',
-        body: { source: { branch: branch, path: '/' } }
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body || {})
       });
     } catch (e) {
-      const err = normalize(e);
-      if (err.status !== 409 && err.code !== 'validation') throw err;  // 409 = متشغل قبل كده
+      throw makeErr('network');
     }
+    var j = null;
+    try { j = await res.json(); } catch (e) { j = null; }
+    if (res.status === 403) throw makeErr('changed');
+    if (!res.ok || !j || j.ok === false) {
+      var code = (j && j.error && j.error.code) || '';
+      var err = makeErr(code === 'no-files' ? 'no-files' : 'publish-failed');
+      err.detail = (j && j.error && j.error.message) || '';
+      throw err;
+    }
+    return j;
+  }
 
+  var planCache = {};
+
+  // بنجهّز خطة النشر: اسم الريبو واللينك وتوكن تأكيد صالح ١٥ دقيقة
+  GH.planPublish = async function (opts) {
+    var html = opts.html || '';
+    var key = GH.hash(html);
+    var hit = planCache[key];
+    if (hit && hit.exp > Date.now() + 60000) return hit;
+    var name = GH.repoNameFrom(opts.title || 'تطبيق') || 'mabni-app';
+    var j = await wpost('/publish/plan', { html: html, name: name });
+    var raw = Number(j.expires_at || 0);
+    var exp = raw > 1e12 ? raw : raw * 1000;
+    if (!exp) exp = Date.now() + 14 * 60000;
+    var plan = {
+      key: key, name: name,
+      owner: j.owner || '', repo: j.repo || '', url: j.url || '',
+      confirm: j.confirm || '', exp: exp
+    };
+    planCache[key] = plan;
+    return plan;
+  };
+
+  GH.publishWithPlan = async function (opts) {
+    var onStatus = opts.onStatus || function () {};
+    var html = opts.html || '';
+    var plan = await GH.planPublish(opts);
+    onStatus('بنشر…');
+    var out;
+    try {
+      out = await wpost('/publish', { html: html, name: plan.name, confirm: plan.confirm });
+    } catch (e) {
+      if (e.code !== 'changed') throw e;
+      // الملف اتغير قبل النشر: بنجهّز خطة جديدة ونعيد النداء مرة واحدة بس
+      onStatus('الملف اتغير قبل النشر — هنشر النسخة الأخيرة تاني.');
+      delete planCache[plan.key];
+      plan = await GH.planPublish(opts);
+      out = await wpost('/publish', { html: html, name: plan.name, confirm: plan.confirm });
+    }
+    delete planCache[plan.key];
     return {
-      owner: owner,
-      repo: repo,
-      branch: branch,
-      pwa: pwaOk,
-      url: 'https://' + owner.toLowerCase() + '.github.io/' + repo + '/'
+      owner: out.owner || plan.owner,
+      repo: out.repo || plan.repo,
+      url: out.url || plan.url,
+      count: out.files || 1,
+      pwa: /<link[^>]+manifest/i.test(html)
     };
   };
 
-  // حالة الصفحة (بتاخد وقت لحد ما تتبني)
-  GH.checkPages = async function (opts) {
-    if (!opts.token) throw makeErr('missing-token');
+  GH.publish = async function (opts) {
+    return GH.publishWithPlan(opts);
+  };
+
+  GH.publishZip = async function (opts) {
+    var files = (opts.files || []).map(function (f) {
+      return { path: f.path, content: String(f.content == null ? '' : f.content) };
+    });
+    if (!files.length) throw makeErr('empty-zip');
+    var name = String(opts.name || 'site');
+    var onProgress = opts.onProgress || function () {};
+    onProgress({ message: 'بجهّز النشر…' });
+    var plan = await wpost('/publish/plan', { files: files, name: name });
+    onProgress({ message: 'بنشر ' + files.length + ' ملف…' });
+    var out;
     try {
-      const data = await api('/repos/' + opts.owner + '/' + opts.repo + '/pages', { token: opts.token });
-      return { status: data.status || '', url: data.html_url || '' };
+      out = await wpost('/publish', { files: files, name: name, confirm: plan.confirm });
     } catch (e) {
-      throw normalize(e);
+      if (e.code !== 'changed') throw e;
+      onProgress({ message: 'الملف اتغير قبل النشر — هنشر النسخة الأخيرة تاني.' });
+      plan = await wpost('/publish/plan', { files: files, name: name });
+      out = await wpost('/publish', { files: files, name: name, confirm: plan.confirm });
+    }
+    if (opts.onRepo) opts.onRepo({ repo: out.repo || plan.repo });
+    return {
+      owner: out.owner || plan.owner,
+      repo: out.repo || plan.repo,
+      url: out.url || plan.url,
+      count: files.length
+    };
+  };
+
+  // فحص إن الصفحة فتحت — من غير توكن، بمجرد طلب للينك
+  GH.checkPages = async function (opts) {
+    var url = opts.url || ('https://' + (opts.owner || '') + '.github.io/' + (opts.repo || '') + '/');
+    try {
+      await fetch(url + '?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' });
+      return { status: 'built' };
+    } catch (e) {
+      return { status: 'queued' };
     }
   };
+
+
+
+  // حالة الصفحة (بتاخد وقت لحد ما تتبني)
+    GH.__oldCheckPages = 0;
 
   /* ---------------- نشر ملف zip كامل ---------------- */
 
@@ -6257,148 +6250,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
    * files = [{path, bytes}]
    * resumeRepo: لو ريبو اتعمل قبل كده والرفع فشل، بنكمّل عليه بدل ما نعمل واحد جديد.
    */
-  GH.publishZip = async function (opts) {
-    const token = opts.token;
-    const files = opts.files || [];
-    const onProgress = opts.onProgress || function () {};
-    const onRepo = opts.onRepo || function () {};
-
-    if (!token) throw makeErr('missing-token');
-    if (!files.length) throw makeErr('empty-zip');
-
-    let total = 0;
-    for (let i = 0; i < files.length; i++) {
-      if (files[i].bytes.length > MAX_FILE_BYTES) throw makeErr('too-big', files[i].path);
-      total += files[i].bytes.length;
-    }
-    if (total > MAX_TOTAL_BYTES) throw makeErr('too-big', 'المجموع');
-
-    onProgress({ phase: 'auth', message: 'بتأكد من التوكن…' });
-    const user = await GH.getUser(token);
-    const owner = user.login;
-
-    // ---- الريبو: نكمّل على واحد قديم لو موجود، وإلا نعمل جديد ----
-    let repo = opts.resumeRepo || '';
-    if (repo) {
-      try {
-        await api('/repos/' + owner + '/' + repo, { token: token });
-        onProgress({ phase: 'repo', message: 'بكمّل على الريبو اللي اتعمل: ' + repo });
-      } catch (e) {
-        const err = normalize(e);
-        if (err.status !== 404) throw err;
-        repo = '';   // الريبو مش موجود، فبنعمل واحد جديد
-      }
-    }
-    if (!repo) {
-      onProgress({ phase: 'repo', message: 'بعمل ريبو جديد…' });
-      repo = await createRepo(token, opts.name || 'app', 'اتنشر من مبني');
-    }
-    // بنبلّغ على طول عشان أي إعادة محاولة تكمّل على نفس الريبو
-    onRepo({ owner: owner, repo: repo });
-
-    // ---- ١) الملفات كـ blobs ----
-    const items = [];
-    for (let i = 0; i < files.length; i += UPLOAD_CONCURRENCY) {
-      const batch = files.slice(i, i + UPLOAD_CONCURRENCY);
-      const blobs = await Promise.all(batch.map(function (f) {
-        return api('/repos/' + owner + '/' + repo + '/git/blobs', {
-          token: token,
-          method: 'POST',
-          body: { content: b64bytes(f.bytes), encoding: 'base64' }
-        });
-      }));
-      blobs.forEach(function (blob, k) {
-        if (!blob || !blob.sha) throw makeErr('push-failed', 'GitHub مرجّعش sha للملف ' + batch[k].path);
-        items.push({ path: batch[k].path, mode: '100644', type: 'blob', sha: blob.sha });
-      });
-      onProgress({
-        phase: 'upload',
-        message: 'برفع الملفات… ' + Math.min(i + UPLOAD_CONCURRENCY, files.length) + '/' + files.length,
-        done: Math.min(i + UPLOAD_CONCURRENCY, files.length),
-        total: files.length
-      });
-    }
-
-    // ---- ٢) شجرة من غير base_tree (ريبو جديد مفيهوش شجرة أساس) ----
-    onProgress({ phase: 'commit', message: 'بجهّز النسخة الأولى…' });
-    const tree = await pushStep(function () {
-      return api('/repos/' + owner + '/' + repo + '/git/trees', {
-        token: token,
-        method: 'POST',
-        body: { tree: items }
-      });
-    });
-    if (!tree || !tree.sha) throw makeErr('push-failed', 'الشجرة اتعملت من غير sha');
-
-    // ---- ٣) كوميت أول من غير parents ----
-    const commit = await pushStep(function () {
-      return api('/repos/' + owner + '/' + repo + '/git/commits', {
-        token: token,
-        method: 'POST',
-        body: { message: 'نشر من مبني', tree: tree.sha }
-      });
-    });
-    if (!commit || !commit.sha) throw makeErr('push-failed', 'الكوميت اتعمل من غير sha');
-
-    // ---- ٤) الفرع: إنشاء لو مش موجود، تحديث لو موجود ----
-    let refSha = '';
-    try {
-      const existing = await api('/repos/' + owner + '/' + repo + '/git/ref/heads/main', { token: token });
-      refSha = (existing && existing.object && existing.object.sha) || '';
-    } catch (e) {
-      const err = normalize(e);
-      if (err.status !== 404) throw err;   // 404 = مفيش فرع لسه، وده الطبيعي في ريبو جديد
-    }
-
-    if (!refSha) {
-      // أول كوميت: إنشاء ref جديد (مش PATCH على ref مش موجود)
-      await pushStep(function () {
-        return api('/repos/' + owner + '/' + repo + '/git/refs', {
-          token: token,
-          method: 'POST',
-          body: { ref: 'refs/heads/main', sha: commit.sha }
-        });
-      });
-    } else {
-      await pushStep(function () {
-        return api('/repos/' + owner + '/' + repo + '/git/refs/heads/main', {
-          token: token,
-          method: 'PATCH',
-          body: { sha: commit.sha, force: false }
-        });
-      });
-    }
-
-    // ---- ٥) تحقق قبل ما نلمس Pages ----
-    onProgress({ phase: 'verify', message: 'بتأكد إن الملفات وصلت…' });
-    const probe = files.some(function (f) { return f.path === 'index.html'; }) ? 'index.html' : files[0].path;
-    await pushStep(function () { return verifyPush(token, owner, repo, probe); });
-
-    // ---- ٦) Pages بعد التحقق بس ----
-    onProgress({ phase: 'pages', message: 'بشغّل GitHub Pages…' });
-    try {
-      await api('/repos/' + owner + '/' + repo + '/pages', {
-        token: token,
-        method: 'POST',
-        body: { source: { branch: 'main', path: '/' } }
-      });
-    } catch (e) {
-      const err = normalize(e);
-      if (err.status !== 409) throw err;   // 409 = Pages متشغّل قبل كده
-    }
-
-    return {
-      owner: owner,
-      repo: repo,
-      branch: 'main',
-      count: files.length,
-      url: 'https://' + owner.toLowerCase() + '.github.io/' + repo + '/'
-    };
-  };
+    GH.__oldPublishZip = 0;
 
   /* ---------------- رسائل الخطأ ---------------- */
 
   GH.describeError = function (err) {
+    if (err && err.code === 'changed') return { text: 'الملف اتغير قبل النشر — هنشر النسخة الأخيرة تاني.', link: '', linkText: '' };
+    if (err && err.code === 'publish-failed') return { text: 'مش قادر أنشر دلوقتي — جرب تاني.', link: '', linkText: '' };
     const info = describe(err);
     // بنضيف رسالة GitHub الحقيقية عشان المشكلة تبقى واضحة
     const detail = err && (err.detail || (err.data && err.data.message));
@@ -6878,22 +6736,31 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     const status = document.createElement('p');
     status.className = 'publish-status';
 
+    // كارت النشر: اسم الريبو واللينك بيتجهّزوا قبل ما تنشر
+    const planBox = document.createElement('div');
+    planBox.className = 'pub-card';
+    const planRepo = document.createElement('div');
+    planRepo.className = 'pub-repo';
+    planRepo.textContent = 'بنجهّز الريبو…';
+    const planUrl = document.createElement('div');
+    planUrl.className = 'pub-url';
+    planBox.appendChild(planRepo);
+    planBox.appendChild(planUrl);
+    sec.appendChild(planBox);
+    GH.planPublish({ html: art.html, title: art.title }).then(function (p) {
+      planRepo.textContent = (p.owner ? p.owner + '/' : '') + p.repo;
+      planUrl.textContent = p.url || '';
+    }).catch(function () {
+      planRepo.textContent = 'اللينك هيتجهّز وقت النشر';
+      planUrl.textContent = '';
+    });
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn primary';
-    btn.textContent = 'انشره على لينك';
+    btn.textContent = 'انشر';
     btn.addEventListener('click', async function () {
       status.classList.remove('warn', 'ok');
-
-      if (!state.settings.githubToken) {
-        const info = GH.describeError({ code: 'missing-token' });
-        status.innerHTML = escapeHtml(info.text) +
-          ' <a href="' + info.link + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(info.linkText) + '</a>';
-        status.classList.add('warn');
-        statusDone('جاهز');
-        openSheet('settings');
-        return;
-      }
 
       btn.disabled = true;
       btn.textContent = 'بنشر…';
@@ -7008,14 +6875,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     result.classList.add('hidden');
     status.classList.remove('warn', 'ok');
     status.innerHTML = '';
-
-    if (!state.settings.githubToken) {
-      const info = GH.describeError({ code: 'missing-token' });
-      status.innerHTML = escapeHtml(info.text) +
-        ' <a href="' + info.link + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(info.linkText) + '</a>';
-      status.classList.add('warn');
-      return;
-    }
 
     status.textContent = 'بقرا الملف…';
 
@@ -8562,16 +8421,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     const el = messageElement(msg, prev);
     if (turn.el && turn.el.parentNode) turn.el.replaceWith(el);
     else appendToChat(el);
-
-    // بعد أي تطبيق/موقع جديد: كارت نشر بالريبو واللينك وزرار «انشر»
-    try {
-      const arts = G.extractArtifacts(text);
-      const last = arts.length ? arts[arts.length - 1] : null;
-      if (last && last.kind !== 'file' && window.MabniPublish) {
-        const host = el.querySelector('.artifact-card') || el;
-        window.MabniPublish.mount(host, last.html, last.title);
-      }
-    } catch (e) { /* الكارت مش أساسي */ }
 
     if (state.current && (state.current.title === 'محادثة جديدة' || !state.current.title)) {
       const firstUser = state.current.messages.filter(function (m) { return m.role === 'user'; })[0];
@@ -10392,127 +10241,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
   }
   render();
-})();
-</script>
-<script>
-/* ===== كارت النشر: /publish/plan ثم /publish ===== */
-(function () {
-  var CFG = window.MABNI && window.MABNI.CONFIG ? window.MABNI.CONFIG : {};
-
-  function settings() {
-    try { return JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) { return {}; }
-  }
-  function base() {
-    var s = settings();
-    return String(s.workerUrl || CFG.WORKER_URL || '').replace(/\/+$/, '');
-  }
-  function req(path, body) {
-    var u = base();
-    if (!u) return Promise.reject(new Error('no-server'));
-    return fetch(u + path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body || {})
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        if (r.status === 403) { var e = new Error('changed'); e.code = 'changed'; throw e; }
-        if (!r.ok || !j || j.ok === false) {
-          var e2 = new Error((j && j.error && j.error.message) || ('http-' + r.status));
-          e2.code = (j && j.error && j.error.code) || ('http-' + r.status);
-          throw e2;
-        }
-        return j;
-      });
-    });
-  }
-
-  function el(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
-  }
-
-  // بتركّب كارت النشر جوه حاوية (كارت التطبيق) — بترجع null لو مفيش سيرفر
-  function mount(host, html, title) {
-    if (!host || !html || !base()) return null;
-    var card = el('div', 'pub-card');
-    var row = el('div', 'pub-row');
-    var left = el('div');
-    var repo = el('div', 'pub-repo', 'بيتجهّز للنشر…');
-    var url = el('div', 'pub-url', '');
-    left.appendChild(repo);
-    left.appendChild(url);
-    var btn = el('button', 'pub-btn', 'انشر');
-    btn.type = 'button';
-    btn.disabled = true;
-    row.appendChild(left);
-    row.appendChild(btn);
-    card.appendChild(row);
-    var note = el('p', 'pub-note', '');
-    card.appendChild(note);
-    host.appendChild(card);
-
-    var plan = null;
-    var payload = { html: String(html), name: String(title || 'mabni-app') };
-
-    function setNote(text, cls) {
-      note.textContent = text || '';
-      note.className = 'pub-note' + (cls ? ' ' + cls : '');
-    }
-
-    function getPlan() {
-      return req('/publish/plan', payload).then(function (j) {
-        plan = j;
-        repo.textContent = (j.owner ? j.owner + '/' : '') + j.repo;
-        url.textContent = j.url || '';
-        btn.disabled = false;
-        setNote('اللينك هيتفعّل بعد النشر. التوكن صالح ١٥ دقيقة.');
-        return j;
-      }).catch(function (e) {
-        btn.disabled = true;
-        setNote(e.code === 'no-files' ? 'مفيش ملفات تتنشر.' : 'مش قادر أجهّز النشر دلوقتي — جرب تاني.', 'err');
-      });
-    }
-
-    function publish(retried) {
-      if (!plan) return;
-      btn.disabled = true;
-      btn.textContent = 'بيتنشر…';
-      setNote('بنشر على GitHub Pages…');
-      req('/publish', { html: payload.html, name: payload.name, confirm: plan.confirm })
-        .then(function (j) {
-          btn.textContent = 'اتنشر';
-          var a = el('a', 'pub-link', (j.url || plan.url));
-          a.href = j.url || plan.url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          url.textContent = '';
-          url.appendChild(a);
-          setNote('التطبيق اتنشر. اللينك ممكن ياخد دقيقة لحد ما يفتح.', 'ok');
-        })
-        .catch(function (e) {
-          if (e.code === 'changed' && !retried) {
-            setNote('الملف اتغير قبل النشر — هنشر النسخة الأخيرة تاني.', 'err');
-            getPlan().then(function () { publish(true); });
-            return;
-          }
-          btn.disabled = false;
-          btn.textContent = 'جرّب تاني';
-          setNote('مش قادر أنشر دلوقتي — جرب تاني.', 'err');
-        });
-    }
-
-    btn.addEventListener('click', function () {
-      if (!plan) { getPlan().then(function () { publish(false); }); return; }
-      publish(false);
-    });
-
-    getPlan();
-    return card;
-  }
-
-  window.MabniPublish = { mount: mount };
 })();
 </script>
 </body>
