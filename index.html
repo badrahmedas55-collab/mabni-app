@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221154011">
+<meta name="mabni-build" content="20261221154240">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3647,6 +3647,14 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   border: 0;
 }
 
+/* زرار «حفظ» القديم مالوش لازمة — الإعدادات كلها بتتحفظ لوحدها.
+   بنخفيه بالمساحة بس (مش display:none) عشان عنوان الشيت يفضل في النص،
+   وبنقطع اللمس عشان محدش يدوسه بالغلط. */
+.set-head .head-save {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* ===========================================================
    ١٤) بلوك الكود: من الشمال لليمين، مونو، أغمق، بحدود، سكرول أفقي
    =========================================================== */
@@ -3995,7 +4003,7 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
           <span class="set-chev">›</span>
         </button>
       </div>
-      <p class="set-note">بتتنفذ على السيرفر حتى لو التطبيق مقفول.</p>
+      <p class="set-note">بتتنفذ في ميعادها حتى لو التطبيق مقفول.</p>
     </div>
 
     <div id="memoryBox" class="set-block">
@@ -4221,7 +4229,7 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
     </div>
 
     <p class="hint" style="font-size:13.5px;color:var(--muted);margin-top:0">
-      أنا مساعد بالذكاء الاصطناعي جوه مبني، ومحادثاتك بتتحفظ على السيرفر عشان تلاقيها من أي جهاز.
+      أنا مساعد بالذكاء الاصطناعي جوه مبني، ومحادثاتك بتتحفظ في حسابك عشان تلاقيها من أي جهاز.
       عشان نكون واضحين من الأول، دي الحدود:
     </p>
 
@@ -5836,16 +5844,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         }
         return { text: 'مش قادر أوصل للسيرفر. اتأكد إن اللينك صح وإن النت شغال.', link: '', linkText: '' };
       case 'bad-response':
-        return { text: 'السيرفر رد بشكل مش متوقع.', link: '', linkText: '' };
+        return { text: 'حصلت مشكلة مؤقتة — جرّب تاني.', link: '', linkText: '' };
       case 'worker-old':
         return {
-          text: 'السيرفر اللي عندك مش بيستقبل صور لسه. لازم نسخة الـWorker اللي فيها المرفقات (mabni-worker-1.2.js) تتلزق في Cloudflare، وبعدها الصور هتشتغل.',
+          text: 'الصور مش متاحة دلوقتي — جرّب تاني بعد تحديث.',
           link: '', linkText: ''
         };
       case 'too-big':
-        return { text: 'المرفقات كبيرة على السيرفر. صغّر الصورة أو ابعت ملف أصغر وجرّب تاني.', link: '', linkText: '' };
+        return { text: 'الملف كبير. صغّر الصورة أو ابعت ملف أصغر وجرّب تاني.', link: '', linkText: '' };
       case 'server-error':
-        return { text: 'السيرفر رجّع خطأ: ' + ((err && err.detail) || ''), link: '', linkText: '' };
+        return { text: 'حصلت مشكلة: ' + ((err && err.detail) || ''), link: '', linkText: '' };
       case 'aborted':
         return { text: 'اتوقفت.', link: '', linkText: '' };
       default:
@@ -5944,7 +5952,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (problem) return display('warn', problem, false);
     const s = S.getSettings();
     let base;
-    try { base = originOf(s); } catch (_) { return display('off', 'مبني مش متصل بالسيرفر دلوقتي.', false); }
+    try { base = originOf(s); } catch (_) { return display('off', 'مبني مش متصل دلوقتي.', false); }
     try {
       const sub = await (await registration()).pushManager.getSubscription();
       if (busy) return;
@@ -5952,17 +5960,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       if (!active) return display('off', prompt, false);
       let seen = null;
       try { seen = serverSubs(await call(s, P.STATUS_PATH)); } catch (_) { seen = null; }
-      if (seen === 0) return display('warn', 'الجهاز متسجّل، بس السيرفر مش شايف الاشتراك. دوس «شغّل الإشعارات» تاني.', false);
-      display('on', seen ? 'الاشتراك متسجّل على السيرفر وعلى الجهاز ده.' : 'الاشتراك متسجّل على الجهاز ده.', true);
+      if (seen === 0) return display('warn', 'الجهاز متسجّل، بس الاشتراك لسه مش واصل. دوس «شغّل الإشعارات» تاني.', false);
+      display('on', seen ? 'الإشعارات شغالة على الجهاز ده وفي حسابك.' : 'الاشتراك متسجّل على الجهاز ده.', true);
     } catch (_) { if (!busy) display('warn', 'اتأكد إن نسخة الويب مرفوعة كاملة وفيها ملف sw.js.', false); }
   }
 
   function issue(error) {
     const code = error && error.message;
-    if (code === 'http-401' || code === 'http-403') return 'السيرفر رفض السر. راجعه في الإعدادات.';
-    if (code === 'http-404') return 'كود الإشعارات لسه مش ظاهر على السيرفر.';
+    if (code === 'http-401' || code === 'http-403') return 'الإشعارات مش شغالة دلوقتي — جرّب تاني.';
+    if (code === 'http-404') return 'الإشعارات لسه مش متاحة دلوقتي — جرّب تاني بعد شوية.';
     if (code === 'http-503' || code === 'http-500') return 'راجع إعدادات الإشعارات وجدول D1 على Cloudflare.';
-    if (code === 'http-400') return 'السيرفر رفض الاشتراك ده. جرّب من Chrome أو Firefox أو من تطبيق Safari المثبّت.';
+    if (code === 'http-400') return 'الاشتراك مش مقبول من المتصفح ده. جرّب من Chrome أو Firefox أو من تطبيق Safari المثبّت.';
     return 'مقدرناش نكمّل. راجع الاتصال وإذن الإشعارات وجرّب تاني.';
   }
 
@@ -5972,7 +5980,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (problem) return display('warn', problem, false);
     const s = S.getSettings();
     let base;
-    try { base = originOf(s); } catch (_) { return display('warn', 'مبني مش متصل بالسيرفر دلوقتي.', false); }
+    try { base = originOf(s); } catch (_) { return display('warn', 'مبني مش متصل دلوقتي.', false); }
     const turnOff = $('pushBtn').dataset.active === '1';
     busy = $('pushBtn').disabled = true;
     try {
@@ -5994,7 +6002,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           if (await manager.getSubscription()) throw Error('unsubscribe');
         }
         S.saveSettings({ pushEndpoint: '', pushServer: '' });
-        return display(cleaned ? 'off' : 'warn', cleaned ? 'الإشعارات اتقفلت.' : 'اتقفلت على الجهاز. السيرفر ممكن يحتفظ بالاشتراك لحد ما خدمة الإشعارات تشيله.', false);
+        return display(cleaned ? 'off' : 'warn', cleaned ? 'الإشعارات اتقفلت.' : 'اتقفلت على الجهاز.', false);
       }
       display('off', 'بنسجّل الاشتراك…', false);
       const key = keyBytes((await call(s, P.STATUS_PATH)).vapid_public_key);
@@ -6005,11 +6013,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       let seen = null;
       try { seen = serverSubs(await call(s, P.STATUS_PATH)); } catch (_) { seen = null; }
       if (seen === 0) {
-        display('warn', 'المتصفح سجّل، بس السيرفر مش شايف الاشتراك. جرّب تاني، ولو كررت راجع إعدادات الإشعارات على Cloudflare.', false);
+        display('warn', 'المتصفح سجّل، بس الاشتراك لسه مش واصل. جرّب تاني.', false);
       } else if (seen) {
-        display('on', 'الاشتراك متسجّل على السيرفر. جرّب إشعار واتأكد إنه وصلك.', true);
+        display('on', 'الإشعارات متسجّلة. جرّب إشعار واتأكد إنه وصلك.', true);
       } else {
-        display('on', 'السيرفر قبل الاشتراك. جرّب إشعار واتأكد إنه وصلك.', true);
+        display('on', 'الاشتراك اتقبل. جرّب إشعار واتأكد إنه وصلك.', true);
       }
     } catch (error) { display('warn', issue(error), turnOff); }
     finally { busy = $('pushBtn').disabled = false; }
@@ -6421,7 +6429,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         };
       case 'busy':
         return {
-          text: 'الموديل اللي مختاره عليه ضغط عالي دلوقتي (السيرفر رد إنه مشغول). تقدر تجرّب تاني، أو تكمّل على موديل تاني بضغطة.',
+          text: 'الموديل اللي مختاره عليه ضغط عالي دلوقتي. تقدر تجرّب تاني، أو تكمّل على موديل تاني بضغطة.',
           link: '', linkText: ''
         };
       case 'server':
@@ -9709,7 +9717,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     async function start() {
       if (!canRecord()) { toast('المتصفح ده مش بيسجّل صوت'); return; }
-      if (!useWorker()) { toast('الصوت محتاج عنوان السيرفر والسر في الإعدادات'); return; }
+      if (!useWorker()) { toast('الصوت مش متاح دلوقتي — جرّب تاني'); return; }
       if (!window.isSecureContext) {
         toast('الميكروفون بيشتغل على لينك https بس');
         return;
@@ -9791,10 +9799,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       } catch (err) {
         const code = err && err.code;
         if (mabniPendingDevice()) toast('الجهاز ده مستني موافقة — افتح الإعدادات › الأجهزة');
-        else if (code === 'worker-old') toast('السيرفر قديم — نزّل نسخة الوركر الجديدة');
+        else if (code === 'worker-old') toast('الميزة دي محتاجة تحديث — جرّب تاني بعد شوية');
         else if (code === 'network') toast('مش قادر أوصل للسيرفر — اتأكد إن النت شغال وجرّب تاني');
         else if (code === 'too-big') toast('التسجيل طويل — سجّل أقل من دقيقة');
-        else if (code === 'bad-key') toast('السر بتاع السيرفر غلط');
+        else if (code === 'bad-key') toast('الصوت مش شغال دلوقتي — جرّب تاني');
         else toast('مش عارف أفرّغ التسجيل دلوقتي');
       } finally {
         stopMicTicker();
@@ -9914,7 +9922,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   async function testWorker() {
     if (!useWorker()) {
-      setWorkerStatus('السيرفر مش متظبط — راجعه في الإعدادات.', 'warn');
+      setWorkerStatus('مبني مش متصل دلوقتي — جرّب تاني.', 'warn');
       return;
     }
     setWorkerStatus('بجرّب الاتصال…');
@@ -9932,10 +9940,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   async function restoreConversations() {
     if (!useWorker()) {
-      setWorkerStatus('السيرفر مش متظبط — راجعه في الإعدادات.', 'warn');
+      setWorkerStatus('مبني مش متصل دلوقتي — جرّب تاني.', 'warn');
       return;
     }
-    setWorkerStatus('بجيب المحادثات من السيرفر…');
+    setWorkerStatus('بجيب المحادثات…');
     try {
       const list = await W.listConversations(workerOpts());
       let added = 0;
@@ -9966,7 +9974,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
         await S.saveConversation({
           id: id,
-          title: full.title || messages[0].text.slice(0, 42) || 'محادثة من السيرفر',
+          title: full.title || messages[0].text.slice(0, 42) || 'محادثة محفوظة',
           createdAt: Date.now(),
           updatedAt: Date.now(),
           messages: messages
@@ -9975,7 +9983,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }
 
       await refreshConversations();
-      setWorkerStatus(added ? ('اترجّعت ' + added + ' محادثة من السيرفر.') : 'مفيش محادثات جديدة على السيرفر.', added ? 'ok' : '');
+      setWorkerStatus(added ? ('اترجّعت ' + added + ' محادثة محفوظة.') : 'مفيش محادثات جديدة.', added ? 'ok' : '');
       if (added && state.conversations.length) await openConversation(state.conversations[0].id);
     } catch (err) {
       const d = W.describeError(err);
@@ -10079,7 +10087,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         li.className = 'memory-item';
         const span = document.createElement('span');
         span.className = 'memory-empty';
-        span.textContent = 'مش قادر أجيب الذاكرة من السيرفر. راجع العنوان والسر فوق.';
+        span.textContent = 'مش قادر أجيب الذاكرة دلوقتي — جرّب تاني.';
         li.appendChild(span);
         list.appendChild(li);
       }
@@ -10120,7 +10128,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!input) return;
     const fact = input.value.trim();
     if (!fact) return;
-    if (!useWorker()) { toast('الذاكرة محتاجة اتصال بالسيرفر'); return; }
+    if (!useWorker()) { toast('الذاكرة محتاجة نت دلوقتي'); return; }
     try {
       const res = await W.memoryAdd({ url: workerOpts().url, key: workerOpts().key, fact: fact });
       input.value = '';
@@ -10262,7 +10270,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     });
     applySettingsToUI();
     closeSheets();
-    toast(key || (workerUrl && workerKey) ? 'الإعدادات اتحفظت' : 'اتحفظ، بس لسه محتاج مفتاح');
+    toast('الإعدادات اتحفظت');
   }
 
   /* =========================================================
@@ -10872,7 +10880,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   function req(path, opts) {
     opts = opts || {};
     var a = creds();
-    if (!a.url || !a.key) return Promise.reject(new Error('مفيش اتصال بالسيرفر'));
+    if (!a.url || !a.key) return Promise.reject(new Error('مفيش اتصال دلوقتي'));
     return fetch(a.url + path, {
       method: opts.method || 'GET',
       headers: { authorization: 'Bearer ' + a.key, 'Content-Type': 'application/json' },
@@ -10963,7 +10971,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       listEl.innerHTML = '';
       if (emptyEl) {
         emptyEl.classList.remove('hidden');
-        emptyEl.textContent = 'مش قادر أجيب المهام دلوقتي. اتأكد إن التطبيق متوصل بالسيرفر.';
+        emptyEl.textContent = 'مش قادر أجيب المهام دلوقتي — جرّب تاني.';
       }
     });
   }
@@ -11918,7 +11926,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       })
       .catch(function (e) {
         renderMoney(null);
-        moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أجيب المصاريف دلوقتي — جرّب تاني.', 'err');
+        moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش جاهزة — جرّب تاني بعدين.' : 'مش قادر أجيب المصاريف دلوقتي — جرّب تاني.', 'err');
       });
   }
 
@@ -11932,7 +11940,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       moneyStatus(amt != null ? ('اتسجل: ' + money(amt) + (j.merchant ? ' — ' + j.merchant : '')) : 'اتسجل.', 'ok');
       loadMoney();
     }).catch(function (e) {
-      moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أسجّل الإيصال — جرّب تاني.', 'err');
+      moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش جاهزة — جرّب تاني بعدين.' : 'مش قادر أسجّل الإيصال — جرّب تاني.', 'err');
     });
   }
 
@@ -11957,7 +11965,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       var done = 'اتسجل' + (amt != null ? ': ' + money(amt) : '') + (pr.vendor ? ' — ' + pr.vendor : '') + '.';
       Promise.resolve(loadMoney()).then(function () { moneyStatus(done, 'ok'); });
     }).catch(function (e) {
-      moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أسجّل المصروف — جرّب تاني.', 'err');
+      moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش جاهزة — جرّب تاني بعدين.' : 'مش قادر أسجّل المصروف — جرّب تاني.', 'err');
     });
   }
 
@@ -12059,7 +12067,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     get('/pool/status?month=' + encodeURIComponent(P.month))
       .then(function (j) { renderPool(j); poolStatus(''); })
       .catch(function (e) {
-        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أجيب حالة الجمعية — جرّب تاني.', 'err');
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش جاهزة — جرّب تاني بعدين.' : 'مش قادر أجيب حالة الجمعية — جرّب تاني.', 'err');
       });
   }
 
@@ -12076,7 +12084,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     post('/pool/create', { name: name, amount: amount, members: members })
       .then(function () { poolStatus('اتعملت.', 'ok'); loadPool(); })
       .catch(function (e) {
-        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أعمل الجمعية — جرّب تاني.', 'err');
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش جاهزة — جرّب تاني بعدين.' : 'مش قادر أعمل الجمعية — جرّب تاني.', 'err');
       });
   }
 
@@ -12091,7 +12099,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         poolStatus(names.length ? ('شاف إن دفع: ' + names.join('، ') + ' — لسه محتاج تأكيدك قبل أي تسجيل.') : 'مش لاقي حد دفع في الكلام ده.', names.length ? 'ok' : '');
       })
       .catch(function (e) {
-        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أقرا الرسايل — جرّب تاني.', 'err');
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش جاهزة — جرّب تاني بعدين.' : 'مش قادر أقرا الرسايل — جرّب تاني.', 'err');
       });
   }
 
@@ -12110,7 +12118,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         poolStatus('دي مسودة — مفيش حاجة اتبعتت. راجعها وابعت منها اللي تحبه.');
       })
       .catch(function (e) {
-        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش متنشورة على السيرفر.' : 'مش قادر أجهّز المسودة — جرّب تاني.', 'err');
+        poolStatus(e && e.code === 'http-404' ? 'الجمعية لسه مش جاهزة — جرّب تاني بعدين.' : 'مش قادر أجهّز المسودة — جرّب تاني.', 'err');
       });
   }
 
@@ -12145,7 +12153,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return post('/homework', body).then(function (j) {
       return homeworkText(j) || 'مش عارف أحل المسألة دي.';
     }).catch(function (e) {
-      if (e && e.code === 'http-404') return 'حل الواجب لسه مش متنشر على السيرفر.';
+      if (e && e.code === 'http-404') return 'حل الواجب لسه مش جاهز — جرّب تاني بعدين.';
       return 'مش قادر أحل دلوقتي — جرّب تاني.';
     });
   }
