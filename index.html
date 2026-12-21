@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221150823">
+<meta name="mabni-build" content="20261221153541">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3618,6 +3618,101 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   background: var(--hair);
   margin: var(--s5) 0;
   border: 0;
+}
+
+/* ===========================================================
+   ١٤) بلوك الكود: من الشمال لليمين، مونو، أغمق، بحدود، سكرول أفقي
+   =========================================================== */
+
+.code-wrap {
+  position: relative;
+  margin: 12px 0;
+  direction: ltr;
+}
+
+.code-wrap .code-block {
+  margin: 0;
+  padding: 34px 14px 12px;
+  background: #070707;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 420px;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.code-wrap .code-block code {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.8px;
+  line-height: 1.65;
+  color: #e8e8e8;
+  direction: ltr;
+  text-align: left;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 2;
+  unicode-bidi: isolate;
+}
+
+/* سكرول أفقي رفيع بدل ما يتكسر */
+.code-wrap .code-block::-webkit-scrollbar { height: 8px; width: 8px; }
+.code-wrap .code-block::-webkit-scrollbar-track { background: transparent; }
+.code-wrap .code-block::-webkit-scrollbar-thumb {
+  background: #2b2b2b;
+  border-radius: 8px;
+}
+
+/* زرار النسخ فوق على الشمال */
+.code-copy {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 2;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 20, 20, 0.9);
+  color: #b8b8b8;
+  font-family: var(--font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.16s var(--ease), border-color 0.16s var(--ease), background 0.16s var(--ease);
+}
+
+.code-copy:hover { color: #fff; border-color: rgba(255, 255, 255, 0.22); background: #1c1c1c; }
+
+.code-copy.on {
+  color: #9fe4d0;
+  border-color: rgba(126, 212, 188, 0.4);
+  background: rgba(126, 212, 188, 0.12);
+}
+
+/* بلوك الكود جوه كارت تطبيق (نسخة من غير غلاف) */
+.app-card .code-block, .artifact-card .code-block {
+  direction: ltr;
+  text-align: left;
+  background: #070707;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.app-card .code-block code, .artifact-card .code-block code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.8px;
+  line-height: 1.65;
+  color: #e8e8e8;
+  white-space: pre;
+  direction: ltr;
+  text-align: left;
 }
 </style>
 </head>
@@ -7256,7 +7351,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     let text = String(src).replace(/```([a-zA-Z0-9+#._-]*)\r?\n([\s\S]*?)```/g, function (m, lang, code) {
       const i = blocks.length;
-      blocks.push('<pre class="code-block"><code>' + escapeHtml(code.replace(/\n+$/, '')) + '</code></pre>');
+      blocks.push('<div class="code-wrap"><button class="code-copy" type="button" aria-label="انسخ الكود">انسخ</button>' +
+        '<pre class="code-block"><code>' + escapeHtml(code.replace(/\n+$/, '')) + '</code></pre></div>');
       return '\n\u0001' + i + '\u0001\n';
     });
 
@@ -11663,6 +11759,40 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       fr.readAsDataURL(file);
     });
   }
+
+
+  /* ================= نسخ بلوك الكود ================= */
+  function copyFallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('.code-copy') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    var wrap = btn.parentNode;
+    var code = wrap ? wrap.querySelector('code') : null;
+    var text = code ? code.textContent : '';
+    function done() {
+      btn.textContent = 'اتنسخ';
+      btn.classList.add('on');
+      setTimeout(function () { btn.textContent = 'انسخ'; btn.classList.remove('on'); }, 1600);
+    }
+    function fallback() { if (copyFallback(text)) done(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
+  });
 
   /* ================= المصاريف ================= */
 
