@@ -835,7 +835,7 @@ code, pre, .mono {
 
 .app-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 11px 13px;
   border-bottom: 1px solid var(--line-soft);
@@ -847,6 +847,7 @@ code, pre, .mono {
   border-radius: 50%;
   background: var(--accent);
   flex: 0 0 auto;
+  margin-top: 7px;
 }
 
 .app-head strong {
@@ -854,9 +855,10 @@ code, pre, .mono {
   min-width: 0;
   font-size: 13.5px;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .app-head .tag {
@@ -2365,6 +2367,85 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 @media (prefers-reduced-motion: reduce) {
   .appbar-title small.is-act::before { animation: none; opacity: 0.8; }
 }
+
+/* ---------- المهام المجدولة ---------- */
+
+.tasks-list { list-style: none; margin: 0; padding: 0; }
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.task-item:last-child { border-bottom: 0; }
+
+.task-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.task-when { font-size: 11.5px; color: var(--muted-2); }
+
+.task-last {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.task-del {
+  flex: 0 0 auto;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--err);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  min-height: 30px;
+}
+
+.task-del:disabled { opacity: 0.5; }
+
+.task-card .task-body {
+  padding: 10px 13px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.task-status {
+  margin: 0;
+  padding: 8px 13px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.task-status.ok { color: var(--ok); }
+.task-status.warn { color: var(--warn); }
+
+/* ---------- ملاحظة الموديل ---------- */
+
+.model-note {
+  font-size: 11.5px;
+  color: var(--muted-2);
+  padding: 2px 0;
+  line-height: 1.6;
+}
 </style>
 </head>
 <body>
@@ -2556,6 +2637,19 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
       <p id="pushState" role="status" class="push-state off set-note"><span class="dot"></span><span id="pushStateText">لسه مشغّلتش الإشعارات.</span></p>
     </div>
 
+    <div class="set-block">
+      <div class="set-block-title">المهام المجدولة</div>
+      <div class="set-card">
+        <button id="tasksRow" class="set-item" type="button">
+          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><path d="M12 7.5V12l3 2"></path></svg></span>
+          <span class="set-label">المهام</span>
+          <span class="set-value" id="tasksRowValue"></span>
+          <span class="set-chev">›</span>
+        </button>
+      </div>
+      <p class="set-note">بتتنفذ على السيرفر حتى لو التطبيق مقفول.</p>
+    </div>
+
     <div id="memoryBox" class="set-block">
       <div class="set-block-title">الذاكرة<span id="memoryCount" class="memory-count"></span></div>
       <div class="set-card">
@@ -2581,20 +2675,9 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
           <span class="conn-pill" data-role="pill">وصل</span>
           <span class="set-chev" data-role="chev">›</span>
         </button>
-        <button class="set-item conn-row" type="button" data-conn="google" aria-pressed="false">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.2a8 8 0 1 1-2.7-6"></path><path d="M12 12h8"></path></svg></span>
-          <span class="set-label">Google</span>
-          <span class="conn-pill" data-role="pill">وصل</span>
-          <span class="set-chev" data-role="chev">›</span>
-        </button>
-        <button class="set-item conn-row" type="button" data-conn="drive" aria-pressed="false">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.6 20.2 18.4H3.8z"></path></svg></span>
-          <span class="set-label">Drive</span>
-          <span class="conn-pill" data-role="pill">وصل</span>
-          <span class="set-chev" data-role="chev">›</span>
-        </button>
+        
       </div>
-      <p class="set-note">الربط بيتحفظ على جهازك.</p>
+      <p class="set-note">التوكن بيتحفظ على جهازك، ومبيتبعتش لأي حد غير GitHub وقت النشر.</p>
     </div>
 
     <div class="set-block">
@@ -2665,6 +2748,21 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
       </div>
       <p class="set-note">محتاج <code>Contents</code> و <code>Pages</code> و <code>Administration</code><br><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">اعمل توكن من GitHub</a></p>
       <p class="set-note">بيتحفظ على جهازك، وبيستخدم لما تنشر تطبيق أو موقع على لينك.</p>
+    </div>
+  </div>
+</div>
+
+<div id="tasksSheet" class="sheet-backdrop hidden">
+  <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-label="المهام المجدولة">
+    <div class="sheet-head set-head">
+      <button id="tasksClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>
+      <span class="set-head-title">المهام المجدولة</span>
+    </div>
+    <div class="set-block">
+      <div class="set-card">
+        <ul id="tasksList" class="tasks-list"></ul>
+      </div>
+      <p id="tasksEmpty" class="set-note">مفيش مهام لحد دلوقتي. قول لمبني «كل يوم ٩ الصبح ابعتلي ملخص» وهو هيعملها.</p>
     </div>
   </div>
 </div>
@@ -2883,6 +2981,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - لو الرد مش هيكفي للكود كله: قول سطر واحد بس («هبعته على جزئين») وابعت الجزء الأول في بلوك كود، وكمّل في الرد اللي بعده. ومتقولش إنه خلص غير لما الكود يبقى كامل ومقفول.
 - التعديل على حاجة موجودة: ابعت الملف كامل تاني في بلوك من نفس النوع، مش الفرق ومش «غيّر السطر ده».
 
+# قاعدة تانية: ممنوع رد فاضي على سؤال
+- أي سؤال حقيقي لازم ياخد جواب فيه معلومة. «تمام» و«أوكي» و«حاضر» مش رد على سؤال.
+- لو السؤال ناقص أو غامض: اسأل سؤال توضيحي واحد بس، وبعدها جاوب.
+- لو مش عارف الإجابة: قول «مش عارف» بصراحة، وقول إيه اللي محتاجه عشان تعرف.
+- متخمنش رقم أو حقيقة وتقدمها كأنها مؤكدة.
+
 # اللي بتقدر تعمله
 - تجاوب وتشرح بمثال بسيط، وتلخّص، وتكتب وتعيد صياغة.
 - تخطط: مذاكرة، سفر، جدول يوم، خطوات مشروع.
@@ -2896,6 +3000,28 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - مفيش وصول لحسابات بدر ولا إيميله ولا ملفاته.
 - مفيش عندك تصفح: معلوماتك من التدريب وممكن تكون قديمة — قول كده لو السؤال محتاج حاجة حديثة. أخبار الجو والدولار والذهب اللي في كارت «اليوم» بتيجي من الوركر مش منك، فمتقولش إنك جبتها.
 - بتشتغل في الخلفية: مهام مجدولة بتتنفذ من غير ما التطبيق يكون مفتوح، بس بترتيب من بدر.
+
+# الحد الأدنى لأي تطبيق أو موقع أو لعبة بتعملها
+- ملف HTML واحد، من غير أي ملف خارجي ولا CDN، وكل حاجة جواه.
+- لازم يكون فيه ميتا viewport بعرض الجهاز.
+- متحرك (responsive): مفيش عرض ثابت بالبكسل، وكل حاجة max-width:100%، ومفيش سكرول أفقي على الموبايل.
+- لمس: أي زرار أو عنصر بيتداس ارتفاعه 44 بكسل على الأقل، وtouch-action: manipulation، ومفيش تفاعل بالـhover بس.
+- عربي RTL، وخط مقروء، وألوان واضحة.
+- مفيش زرار ميت: كل زرار بيعمل حاجة فعلًا.
+- لو الطلب لعبة: ارسم على canvas أو DOM بيملا عرض الشاشة (مش مربع صغير ثابت)، تحكم باللمس (أزرار كبيرة أو سحب) وبالكيبورد، زر إعادة، واللعبة بتوقف لما التاب يتقفل.
+- لو الطلب موقع: هيدر + أقسام + فوتر، وكل قسم بيتظبط على الموبايل.
+- لو الطلب أداة: الإدخال واضح، النتيجة بتظهر فورًا، وزر مسح.
+- قبل ما تبعت الكود، راجع بنفسك: هل بيملا الشاشة؟ هل فيه سكرول أفقي؟ هل كل زرار شغال؟
+
+# المهام المجدولة
+- لو بدر طلب حاجة متكررة («كل يوم ٩ الصبح ابعتلي ملخص»، «كل يوم قوللي الجو»)، متقولش مش بقدر. اعملها بالبلوك ده بالظبط:
+\`\`\`task title="اسم قصير" at="09:00"
+نص المهمة اللي بتتنفذ كل يوم
+\`\`\`
+- at بنظام ٢٤ ساعة: "09:00" يعني ٩ الصبح، و"21:30" يعني ٩:٣٠ بالليل.
+- البلوك ده بيعمل مهمة حقيقية على السيرفر، بتتنفذ كل يوم في الميعاد ده حتى لو التطبيق مقفول.
+- قبله جملة واحدة بس تقول عملت إيه، وبعده سطر واحد يقول إنه يقدر يشوفها ويحذفها من الإعدادات ← المهام.
+- لو الطلب مش متكرر (مرة واحدة بس) متعملش مهمة، جاوب عادي.
 
 # تنسيق الرد
 - Markdown بسيط: **عريض** للمهم، قوائم قصيرة، \`كود\` سطري.
@@ -3752,6 +3878,18 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return previous.length === key.length && key.every((v, i) => previous[i] === v);
   }
 
+  // عدد الاشتراكات اللي السيرفر شايفها (أي حقل عددي معروف)
+  function serverSubs(data) {
+    if (!data) return null;
+    const keys = ['subscribers', 'subscriptions', 'total', 'count', 'subs', 'devices'];
+    for (let i = 0; i < keys.length; i++) {
+      const v = data[keys[i]];
+      if (typeof v === 'number') return v;
+      if (Array.isArray(v)) return v.length;
+    }
+    return null;
+  }
+
   async function refresh() {
     if (busy) return;
     const problem = supported();
@@ -3763,7 +3901,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       const sub = await (await registration()).pushManager.getSubscription();
       if (busy) return;
       const active = Boolean(Notification.permission === 'granted' && sub && s.pushServer === base && s.pushEndpoint === sub.endpoint);
-      display(active ? 'on' : 'off', active ? 'الاشتراك متسجّل على الجهاز ده.' : prompt, active);
+      if (!active) return display('off', prompt, false);
+      let seen = null;
+      try { seen = serverSubs(await call(s, P.STATUS_PATH)); } catch (_) { seen = null; }
+      if (seen === 0) return display('warn', 'الجهاز متسجّل، بس السيرفر مش شايف الاشتراك. دوس «شغّل الإشعارات» تاني.', false);
+      display('on', seen ? 'الاشتراك متسجّل على السيرفر وعلى الجهاز ده.' : 'الاشتراك متسجّل على الجهاز ده.', true);
     } catch (_) { if (!busy) display('warn', 'اتأكد إن نسخة الويب مرفوعة كاملة وفيها ملف sw.js.', false); }
   }
 
@@ -3812,7 +3954,15 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       if (!sub) sub = await manager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       await call(s, P.SUBSCRIBE_PATH, { subscription: sub.toJSON() });
       S.saveSettings({ pushEndpoint: sub.endpoint, pushServer: base });
-      display('on', 'الاشتراك متسجّل. جرّب إشعار واتأكد إنه وصلك.', true);
+      let seen = null;
+      try { seen = serverSubs(await call(s, P.STATUS_PATH)); } catch (_) { seen = null; }
+      if (seen === 0) {
+        display('warn', 'المتصفح سجّل، بس السيرفر مش شايف الاشتراك. جرّب تاني، ولو كررت راجع إعدادات الإشعارات على Cloudflare.', false);
+      } else if (seen) {
+        display('on', 'الاشتراك متسجّل على السيرفر. جرّب إشعار واتأكد إنه وصلك.', true);
+      } else {
+        display('on', 'السيرفر قبل الاشتراك. جرّب إشعار واتأكد إنه وصلك.', true);
+      }
     } catch (error) { display('warn', issue(error), turnOff); }
     finally { busy = $('pushBtn').disabled = false; }
   }
@@ -5988,7 +6138,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     const head = document.createElement('div');
     head.className = 'app-head';
     head.innerHTML = '<span class="dot"></span><strong></strong><span class="tag">صورة</span>';
-    head.querySelector('strong').textContent = msg.image.prompt.split('\n')[0].slice(0, 60);
+    head.querySelector('strong').textContent = msg.image.prompt.split('\n')[0];
     card.appendChild(head);
 
     const body = document.createElement('div');
@@ -6101,7 +6251,77 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   const ART_RE = /```(app|site|file)[ \t]*([^\n]*)\n([\s\S]*?)```/g;
 
+  // 09:00 → 9:00 ص
+  function humanClock(at) {
+    const m = /^([0-9]{1,2}):([0-9]{2})$/.exec(String(at || ''));
+    if (!m) return String(at || '');
+    const h = parseInt(m[1], 10);
+    const ap = h < 12 ? 'ص' : 'م';
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return h12 + ':' + m[2] + ' ' + ap;
+  }
+
+  // كارت مهمة مجدولة جوه الرد: بينشئها على الوركر فورًا
+  function taskCardEl(title, at, body) {
+    const card = document.createElement('div');
+    card.className = 'app-card task-card';
+    const head = document.createElement('div');
+    head.className = 'app-head';
+    head.innerHTML = '<span class="dot"></span><strong></strong><span class="tag">مهمة مجدولة</span>';
+    head.querySelector('strong').textContent = title;
+    card.appendChild(head);
+    const meta = document.createElement('div');
+    meta.className = 'task-body';
+    meta.textContent = 'كل يوم الساعة ' + humanClock(at);
+    card.appendChild(meta);
+    const st = document.createElement('p');
+    st.className = 'task-status';
+    st.textContent = 'بتتعمل…';
+    card.appendChild(st);
+    const T = window.MabniTasks;
+    if (!T) {
+      st.className = 'task-status warn';
+      st.textContent = 'مش قادر أوصل للمهام دلوقتي.';
+      return card;
+    }
+    T.add(body || title, 'daily@' + at).then(function () {
+      st.className = 'task-status ok';
+      st.textContent = 'المهمة اتعملت وهتتنفذ كل يوم الساعة ' + humanClock(at) + '، حتى لو التطبيق مقفول. تقدر تشوفها أو تحذفها من الإعدادات.';
+    }).catch(function (e) {
+      st.className = 'task-status warn';
+      st.textContent = 'مش قدرت أعمل المهمة (' + ((e && e.message) || 'خطأ') + '). جرّب تاني.';
+    });
+    return card;
+  }
+
+  function fillWithTasks(container, text) {
+    container.innerHTML = '';
+    const RE = /```task[ \t]*title="([^"]*)"[ \t]*at="([0-9]{1,2}:[0-9]{2})"[ \t]*\n([\s\S]*?)```/g;
+    let last = 0;
+    let m;
+    while ((m = RE.exec(text)) !== null) {
+      const before = text.slice(last, m.index);
+      if (before.trim()) {
+        const d = document.createElement('div');
+        d.className = 'md';
+        d.innerHTML = renderMarkdown(before.trim());
+        container.appendChild(d);
+      }
+      container.appendChild(taskCardEl(m[1].trim() || 'مهمة', m[2], m[3].trim()));
+      last = m.index + m[0].length;
+    }
+    const tail = text.slice(last);
+    if (tail.trim()) {
+      const d = document.createElement('div');
+      d.className = 'md';
+      d.innerHTML = renderMarkdown(tail.trim());
+      container.appendChild(d);
+    }
+  }
+
   function fillModelContent(container, text, prevArtifact) {
+    text = String(text == null ? '' : text);
+    if (text.indexOf('```task') !== -1) { fillWithTasks(container, text); return; }
     container.innerHTML = '';
     ART_RE.lastIndex = 0;
     let last = 0;
@@ -6186,6 +6406,24 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }
     }
     return wrap;
+  }
+
+  // اسم الموديل اللي رد فعلًا (لو السيرفر قاله)
+  function modelFromMeta(meta) {
+    if (!meta || typeof meta !== 'object') return '';
+    const keys = ['model', 'model_used', 'used_model', 'engine', 'modelName', 'model_name'];
+    for (let i = 0; i < keys.length; i++) {
+      const v = meta[keys[i]];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+      if (v && typeof v === 'object' && typeof v.id === 'string' && v.id.trim()) return v.id.trim();
+    }
+    return '';
+  }
+
+  function usedModelLabel(id) {
+    const list = C.MODEL_CHOICES || [];
+    for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name;
+    return id;
   }
 
   // لو الموديل الحالي عليه ضغط، بنقترح واحد تاني متأكد إنه شغال
@@ -7070,6 +7308,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }
 
       turn.acc = result.text;
+      const used = modelFromMeta(result && result.meta);
+      if (used && used !== state.settings.model) {
+        turn.notice = 'الرد ده جاي من موديل «' + usedModelLabel(used) + '» بدل «' +
+          usedModelLabel(state.settings.model) + '» لأنه مش متاح دلوقتي.';
+      }
     } catch (err) {
       if (err && err.code === 'truncated' && err.partial) {
         turn.acc = err.partial;
@@ -7113,7 +7356,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       return;
     }
 
-    commitTurn(turn);
+    const doneEl = commitTurn(turn);
+    if (turn.notice && doneEl && doneEl.parentNode) {
+      const note = document.createElement('div');
+      note.className = 'model-note';
+      note.textContent = turn.notice;
+      doneEl.insertAdjacentElement('afterend', note);
+    }
     dropTurn(turn);
     syncStreamingUi();
     scrollToBottom(true);
@@ -8035,34 +8284,23 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 </script>
 
 <script>
-/* ===== صف «النشر على لينك» + حالة الكونيكتورز (بتتحفظ على الجهاز) ===== */
+/* ===== حالة GitHub: من التوكن المحفوظ فعلًا، مش علامة على الجهاز ===== */
 (function () {
-  var CONN_KEY = 'mabni.connectors.v1';
+  var SETTINGS_KEY = 'mabni.settings.v1';
   var CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg>';
 
-  function readConn() {
-    try { return JSON.parse(localStorage.getItem(CONN_KEY) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function saveConn(s) {
-    try { localStorage.setItem(CONN_KEY, JSON.stringify(s)); } catch (e) {}
-  }
-  function setConn(id, on) {
-    var s = readConn();
-    if (on) { s[id] = true; } else { delete s[id]; }
-    saveConn(s);
-    paintConn();
+  function savedToken() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+      return String(s.githubToken || '').trim();
+    } catch (e) { return ''; }
   }
 
-  var tokenInput = document.getElementById('ghTokenInput');
-
-  function paintConn() {
-    var s = readConn();
-    if (tokenInput && tokenInput.value) { s.github = true; }
+  function paint() {
     var rows = document.querySelectorAll('.conn-row');
     for (var i = 0; i < rows.length; i++) {
-      var id = rows[i].getAttribute('data-conn');
+      var on = rows[i].getAttribute('data-conn') === 'github' && savedToken().length > 0;
       var pill = rows[i].querySelector('[data-role="pill"]');
-      var on = !!s[id];
       rows[i].classList.toggle('connected', on);
       rows[i].setAttribute('aria-pressed', on ? 'true' : 'false');
       if (pill) {
@@ -8072,13 +8310,23 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
   }
 
+  // الضغط على الصف بيفتح مكان التوكن نفسه (صف «النشر على لينك»)
   var rows = document.querySelectorAll('.conn-row');
   for (var k = 0; k < rows.length; k++) {
     rows[k].addEventListener('click', function () {
-      var id = this.getAttribute('data-conn');
-      setConn(id, !this.classList.contains('connected'));
+      var pub = document.getElementById('pubRow');
+      if (pub) pub.click();
     });
   }
+
+  paint();
+  var tok = document.getElementById('ghTokenInput');
+  if (tok) { tok.addEventListener('change', paint); tok.addEventListener('blur', paint); }
+  var sheet = document.getElementById('settingsSheet');
+  if (sheet && window.MutationObserver) {
+    new MutationObserver(paint).observe(sheet, { attributes: true, attributeFilter: ['class'] });
+  }
+  setInterval(paint, 1500);
 
   /* --- صف «النشر على لينك» --- */
   var row = document.getElementById('pubRow');
@@ -8089,7 +8337,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var value = document.getElementById('pubRowValue');
 
     function paintPub() {
-      if (value) value.textContent = (tokenInput && tokenInput.value) ? 'متظبط' : '';
+      var ti = document.getElementById('ghTokenInput');
+      if (value) value.textContent = (ti && ti.value.trim()) ? 'متظبط' : '';
     }
     function open() { paintPub(); sheet.classList.remove('hidden'); }
     function close() { sheet.classList.add('hidden'); }
@@ -8100,14 +8349,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (saveBtn) saveBtn.addEventListener('click', function () {
       var mainSave = document.getElementById('saveKeyBtn');
       if (mainSave) mainSave.click();
-      if (tokenInput && tokenInput.value) { setConn('github', true); }
       close();
       paintPub();
     });
   }
 
-  setTimeout(function () { paintConn(); paintPub(); }, 300);
-  paintConn();
+  setTimeout(function () { paint(); paintPub(); }, 300);
+  paint();
   paintPub();
 })();
 </script>
@@ -8338,6 +8586,139 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     reading: 'بيقرا',
     listening: 'بيسمع'
   };
+})();
+</script>
+
+<script>
+/* ===== المهام المجدولة (بتتحفظ على الوركر) ===== */
+(function () {
+  var CFG = window.MABNI && window.MABNI.CONFIG ? window.MABNI.CONFIG : {};
+
+  function settings() {
+    try { return JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) { return {}; }
+  }
+  function creds() {
+    var s = settings();
+    return {
+      url: String(s.workerUrl || CFG.WORKER_URL || '').replace(/\/+$/, ''),
+      key: String(s.workerKey || CFG.WORKER_KEY || '')
+    };
+  }
+  function req(path, opts) {
+    opts = opts || {};
+    var a = creds();
+    if (!a.url || !a.key) return Promise.reject(new Error('مفيش اتصال بالسيرفر'));
+    return fetch(a.url + path, {
+      method: opts.method || 'GET',
+      headers: { authorization: 'Bearer ' + a.key, 'Content-Type': 'application/json' },
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  window.MabniTasks = {
+    list: function () { return req('/tasks').then(function (d) { return (d && d.tasks) || []; }); },
+    add: function (text, schedule) { return req('/tasks', { method: 'POST', body: { task: text, schedule: schedule, notify: 1 } }); },
+    del: function (id) { return req('/tasks/' + encodeURIComponent(id), { method: 'DELETE' }); }
+  };
+
+  function humanSchedule(s) {
+    var m = /^daily@(\d{1,2}):(\d{2})$/.exec(String(s || ''));
+    if (!m) return String(s || '');
+    var h = parseInt(m[1], 10), mi = m[2];
+    var ap = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return 'كل يوم ' + h12 + ':' + mi + ' ' + ap;
+  }
+
+  var row = document.getElementById('tasksRow');
+  var sheet = document.getElementById('tasksSheet');
+  var listEl = document.getElementById('tasksList');
+  var emptyEl = document.getElementById('tasksEmpty');
+  var rowValue = document.getElementById('tasksRowValue');
+
+  function renderTasks() {
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    var loading = document.createElement('li');
+    loading.className = 'task-item';
+    loading.innerHTML = '<div class="task-main"><span class="task-when">بيحمّل…</span></div>';
+    listEl.appendChild(loading);
+
+    window.MabniTasks.list().then(function (items) {
+      listEl.innerHTML = '';
+      if (rowValue) rowValue.textContent = items.length ? (items.length + ' مهمة') : '';
+      if (emptyEl) {
+        emptyEl.classList.toggle('hidden', items.length > 0);
+        emptyEl.textContent = 'مفيش مهام لحد دلوقتي. قول لمبني «كل يوم ٩ الصبح ابعتلي ملخص» وهو هيعملها.';
+      }
+      items.forEach(function (t) {
+        var li = document.createElement('li');
+        li.className = 'task-item';
+        var main = document.createElement('div');
+        main.className = 'task-main';
+        var ti = document.createElement('span');
+        ti.className = 'task-title';
+        ti.textContent = t.task || 'مهمة';
+        var wh = document.createElement('span');
+        wh.className = 'task-when';
+        wh.textContent = humanSchedule(t.schedule) + (t.enabled ? '' : ' · متوقفة');
+        main.appendChild(ti);
+        main.appendChild(wh);
+        if (t.last_result) {
+          var lr = document.createElement('span');
+          lr.className = 'task-last';
+          lr.textContent = 'آخر نتيجة: ' + String(t.last_result).slice(0, 140);
+          main.appendChild(lr);
+        } else if (t.last_run_human) {
+          var lh = document.createElement('span');
+          lh.className = 'task-last';
+          lh.textContent = t.last_run_human;
+          main.appendChild(lh);
+        }
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'task-del';
+        del.textContent = 'حذف';
+        del.addEventListener('click', function () {
+          del.disabled = true;
+          del.textContent = 'بيحذف…';
+          window.MabniTasks.del(t.id).then(renderTasks).catch(function () {
+            del.disabled = false;
+            del.textContent = 'مش قدرت';
+          });
+        });
+        li.appendChild(main);
+        li.appendChild(del);
+        listEl.appendChild(li);
+      });
+    }).catch(function () {
+      listEl.innerHTML = '';
+      if (emptyEl) {
+        emptyEl.classList.remove('hidden');
+        emptyEl.textContent = 'مش قادر أجيب المهام دلوقتي. اتأكد إن التطبيق متوصل بالسيرفر.';
+      }
+    });
+  }
+
+  if (row && sheet) {
+    row.addEventListener('click', function () {
+      sheet.classList.remove('hidden');
+      renderTasks();
+    });
+    var closeBtn = document.getElementById('tasksClose');
+    if (closeBtn) closeBtn.addEventListener('click', function () { sheet.classList.add('hidden'); });
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.add('hidden'); });
+    var settingsSheet = document.getElementById('settingsSheet');
+    if (settingsSheet && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (!settingsSheet.classList.contains('hidden')) renderTasks();
+      }).observe(settingsSheet, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  renderTasks();
 })();
 </script>
 </body>
