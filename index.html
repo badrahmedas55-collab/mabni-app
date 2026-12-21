@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="202612211312">
+<meta name="mabni-build" content="202612211313">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -2848,15 +2848,25 @@ body { background: #000; }
 /* ---------- دايرة الشغل في نص أعلى الشات ---------- */
 #chatScroll { position: relative; }
 
-.work-orb {
-  position: fixed;
-  top: 74px;
-  inset-inline: 0;
+.orb-slot {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 0;
   display: flex;
   justify-content: center;
   pointer-events: none;
-  z-index: 30;
+  transition: height 220ms var(--ease);
 }
+.orb-slot.on { height: 96px; }
+
+.work-orb {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 10px;
+}
+
 .work-orb .orb {
   width: 64px;
   height: 64px;
@@ -2983,8 +2993,7 @@ body { background: #000; }
   <div class="today-news hidden" id="todayNews"></div>
 </section>
 
-  <div id="workOrb" class="work-orb hidden" data-state="thinking" aria-hidden="true"><span class="orb"><span class="orb-ring"></span></span><span class="orb-label">بيفكر…</span></div>
-  <div id="messages" class="messages"></div>
+  <div id="messages" class="messages"><div id="orbSlot" class="orb-slot"><div id="workOrb" class="work-orb hidden" data-state="thinking" aria-hidden="true"><span class="orb"><span class="orb-ring"></span></span><span class="orb-label">بيفكر…</span></div></div></div>
 
   <div id="emptyState" class="empty">
     <div class="empty-mark" aria-hidden="true">
@@ -8344,9 +8353,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   function setWorkOrb(on, phase) {
     const el = document.getElementById('workOrb');
+    const slot = document.getElementById('orbSlot');
     if (!el) return;
-    if (on === false) { el.classList.add('hidden'); return; }
-    if (on === true) el.classList.remove('hidden');
+    if (on === false) {
+      el.classList.add('hidden');
+      if (slot) slot.classList.remove('on');
+      return;
+    }
+    if (on === true) {
+      el.classList.remove('hidden');
+      if (slot) slot.classList.add('on');
+    }
     const st = phase || el.getAttribute('data-state') || 'thinking';
     el.setAttribute('data-state', st);
     const lab = el.querySelector('.orb-label');
