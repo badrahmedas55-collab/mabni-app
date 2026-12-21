@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221150620">
+<meta name="mabni-build" content="20261221150823">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -11363,6 +11363,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   var OWNER_ID = 'u_owner';
   var shown = false;
   var busy = false;
+  var cachedLink = '';
+  var cachedAt = 0;
+  var LINK_TTL = 5 * 60 * 1000;
 
   function cfgUrl() {
     var c = (window.MABNI && window.MABNI.CONFIG) || {};
@@ -11440,15 +11443,23 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return next();
   }
 
+  /* بيجهّز لينك المسؤول في الخلفية عشان الضغطة تفتح فورًا */
+  function prefetch() {
+    if (cachedLink && (Date.now() - cachedAt) < LINK_TTL) return;
+    fetchLink().then(function (link) {
+      if (link) { cachedLink = link; cachedAt = Date.now(); }
+    }).catch(function () {});
+  }
+
   function checkOwner() {
     if (shown) return Promise.resolve(true);
     if (typeof window.MABNI === 'undefined' || !window.MABNI.getSession) return Promise.resolve(false);
     return window.MABNI.getSession().then(function (tok) {
       var claims = jwtClaims(tok);
-      if (claims && isOwner(claims)) { show(true); return true; }
+      if (claims && isOwner(claims)) { show(true); prefetch(); return true; }
       return scanSession().then(function (ok) {
-        if (ok) { show(true); return true; }
-        return scanMe().then(function (ok2) { show(ok2); return ok2; });
+        if (ok) { show(true); prefetch(); return true; }
+        return scanMe().then(function (ok2) { show(ok2); if (ok2) prefetch(); return ok2; });
       });
     }).catch(function () { return false; });
   }
@@ -11490,17 +11501,38 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return next();
   }
 
+  /* تاب جديد من غير window.open: لينك حقيقي بيتداس في نفس لحظة الضغطة */
+  function openTab(url) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.position = 'fixed';
+    a.style.insetInlineStart = '-9999px';
+    a.style.width = '1px';
+    a.style.height = '1px';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
+  }
+
   function openAdmin() {
     if (busy) return;
+    /* اللينك بيكون جاهز قبل الضغطة، فالفتح بيحصل فورًا في نفس التاب الجديد */
+    if (cachedLink && (Date.now() - cachedAt) < LINK_TTL) {
+      note('اتفتحت في تاب جديد.');
+      openTab(cachedLink);
+      return;
+    }
     busy = true;
     note('بجهّز لوحة المسؤول…');
     fetchLink().then(function (link) {
       busy = false;
       if (!link) { note('مش قادر أفتح لوحة المسؤول دلوقتي — جرّب تاني.', true); return; }
+      cachedLink = link;
+      cachedAt = Date.now();
       note('اتفتحت في تاب جديد.');
-      var w = null;
-      try { w = window.open(link, '_blank', 'noopener'); } catch (e) { w = null; }
-      if (!w) location.href = link;
+      openTab(link);
     }).catch(function () {
       busy = false;
       note('مش قادر أفتح لوحة المسؤول دلوقتي — جرّب تاني.', true);
