@@ -2552,6 +2552,7 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
           <span class="set-chev">›</span>
         </button>
       </div>
+      <p id="pushHint" class="set-note">بتشتغل بضغطة واحدة منك وموافقة المتصفح. بعد كده الإشعارات بتوصلك حتى لو التطبيق مقفول.</p>
       <p id="pushState" role="status" class="push-state off set-note"><span class="dot"></span><span id="pushStateText">لسه مشغّلتش الإشعارات.</span></p>
     </div>
 
@@ -2700,16 +2701,15 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أكتب كود وأصلّحه.</span></li>
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أبني تطبيق أو موقع أو لعبة، وأنشرهم على لينك.</span></li>
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أعمل ملفات جاهزة للتنزيل.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أفتح أي موقع على النت وأقرا اللي فيه.</span></li>
-      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أشوف الصور.</span></li>
+      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أقرا الصور والـPDF والملفات اللي تبعتها.</span></li>
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أفتكر اللي بتقوله.</span></li>
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أقرا ردودي بصوت.</span></li>
+      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أشتغل لوحدي في الخلفية — مهام مجدولة بتتنفذ من غير ما تفتحني.</span></li>
     </ul>
 
     <h3 class="cap-title warn">مش بقدر أعمل (لسه)</h3>
     <ul class="cap-list no">
       <li><span class="ic no"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span><span>أقرا إيميلك أو الكالندر بتاعك.</span></li>
-      <li><span class="ic no"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span><span>أشتغل لوحدي في الخلفية.</span></li>
       <li><span class="ic no"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span><span>أعمل حاجات على حساباتك من غير موافقتك.</span></li>
       <li><span class="ic no"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span><span>مش بطلب منك كلمات سر ولا أرقام كروت، ومتكتبهاش في الشات.</span></li>
     </ul>
@@ -2889,11 +2889,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - تحسب وتحل مسائل، وتوضّح الخطوات.
 - تكتب كود وتصلّحه.
 - تبني تطبيق أو موقع في ملف HTML واحد، أو ملف جاهز للتنزيل.
+- تقرا الصور والـPDF والملفات اللي بدر بيبعتها مع الرسالة.
+- بتفتكر اللي في الذاكرة — اسم بدر وحاجاته — في أي محادثة جديدة. اللي مش بتفتكره هو كلام محادثة قديمة لو اتمسح سجلها.
 
 # اللي مش بتقدر تعمله
 - مفيش وصول لحسابات بدر ولا إيميله ولا ملفاته.
-- مفيش إنترنت حي: معلوماتك من التدريب وممكن تكون قديمة — قول كده لو السؤال محتاج حاجة حديثة.
-- مش بتشتغل في الخلفية ولا بتفتكر بعد ما المحادثة تتمسح.
+- مفيش عندك تصفح: معلوماتك من التدريب وممكن تكون قديمة — قول كده لو السؤال محتاج حاجة حديثة. أخبار الجو والدولار والذهب اللي في كارت «اليوم» بتيجي من الوركر مش منك، فمتقولش إنك جبتها.
+- بتشتغل في الخلفية: مهام مجدولة بتتنفذ من غير ما التطبيق يكون مفتوح، بس بترتيب من بدر.
 
 # تنسيق الرد
 - Markdown بسيط: **عريض** للمهم، قوائم قصيرة، \`كود\` سطري.
@@ -7083,10 +7085,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         if (!String(turn.acc || '').trim() && turn.el && turn.el.parentNode) {
           const note = document.createElement('div');
           note.className = 'turn-stopped';
-          note.textContent = 'الرد اتوقف';
+          note.textContent = 'الرد ده اتوقف.';
           turn.el.replaceWith(note);
         } else {
-          commitTurn(turn);
+          const stopped = commitTurn(turn);
+          if (stopped && stopped.parentNode) {
+            const note = document.createElement('div');
+            note.className = 'turn-stopped';
+            note.textContent = 'الرد ده اتوقف في النص.';
+            stopped.insertAdjacentElement('afterend', note);
+          }
         }
         dropTurn(turn);
         syncStreamingUi();
