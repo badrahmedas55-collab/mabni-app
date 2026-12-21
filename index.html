@@ -2203,6 +2203,168 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 
 .conn-row .set-chev { display: none; }
 .conn-row.connected .set-chev { display: block; }
+
+/* ---------- كارت «اليوم» فوق الشات ---------- */
+
+.today {
+  margin: 10px 14px 10px;
+  padding: 13px 15px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  transition: opacity 0.2s var(--ease);
+}
+
+.today.hidden { display: none; }
+
+.today-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.today-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted-2);
+  letter-spacing: 0.2px;
+}
+
+.today-time {
+  font-size: 11.5px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.today-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.today-row + .today-row {
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.today-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.today-item svg {
+  flex: 0 0 auto;
+  display: block;
+  color: var(--muted-2);
+}
+
+.today-item b {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.today-item .unit {
+  font-size: 11px;
+  color: var(--muted-2);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.today-note {
+  font-size: 12px;
+  color: var(--muted-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  text-align: end;
+}
+
+.today.is-stale { opacity: 0.55; }
+
+/* الأخبار */
+.today-news {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.today-news.hidden { display: none; }
+
+.today-news-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.today-news-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.today-news-src {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+.today-news-item:active .today-news-title { color: var(--text); }
+
+.today-row.hidden + .today-row {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* ---------- سطر الحالة في الهيدر (بدر بيعمل إيه دلوقتي) ---------- */
+
+.appbar-title small.is-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.appbar-title small.is-act::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: act-pulse 1.5s var(--ease) infinite;
+}
+
+@keyframes act-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appbar-title small.is-act::before { animation: none; opacity: 0.8; }
+}
 </style>
 </head>
 <body>
@@ -2241,6 +2403,22 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 </div>
 
 <main id="chatScroll" class="chat-scroll">
+  <section id="todayCard" class="today hidden" aria-live="polite">
+  <div class="today-head">
+    <span class="today-title">اليوم</span>
+    <span class="today-time" id="todayTime"></span>
+  </div>
+  <div class="today-row" id="todayRow1">
+    <span class="today-item" id="todayUsdWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="6.6" width="17.6" height="10.8" rx="2.2"></rect><circle cx="12" cy="12" r="2.6"></circle></svg>الدولار <b id="todayUsd"></b><span class="unit">ج.م</span></span>
+    <span class="today-item" id="todayGoldWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 15.6h15.2l-2-5.8H6.4z"></path></svg>الذهب <b id="todayGold"></b><span class="unit">ج.م/جرام</span></span>
+  </div>
+  <div class="today-row" id="todayRow2">
+    <span class="today-item" id="todayWeatherWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.6"></circle><path d="M12 4.2v1.6M12 18.2v1.6M4.2 12h1.6M18.2 12h1.6M6.6 6.6l1.1 1.1M16.3 16.3l1.1 1.1M17.4 6.6l-1.1 1.1M7.7 16.3l-1.1 1.1"></path></svg><span id="todayCity">القاهرة</span> <b id="todayTemp"></b></span>
+    <span class="today-note" id="todayNote"></span>
+  </div>
+  <div class="today-news hidden" id="todayNews"></div>
+</section>
+
   <div id="messages" class="messages"></div>
 
   <div id="emptyState" class="empty">
@@ -2521,6 +2699,7 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أفتح أي موقع على النت وأقرا اللي فيه.</span></li>
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أشوف الصور.</span></li>
       <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أفتكر اللي بتقوله.</span></li>
+      <li><span class="ic ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"></path></svg></span><span>أقرا ردودي بصوت.</span></li>
     </ul>
 
     <h3 class="cap-title warn">مش بقدر أعمل (لسه)</h3>
@@ -7918,6 +8097,235 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   setTimeout(function () { paintConn(); paintPub(); }, 300);
   paintConn();
   paintPub();
+})();
+</script>
+
+<script>
+/* ===== كارت «اليوم» ===== */
+(function () {
+  var DAILY_URL = 'https://mabni.badr-ahmed-as55.workers.dev/daily';
+  var DAILY_KEY = 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX';
+  var KEY = 'mabni.daily.v2';
+  var REFRESH_MS = 15 * 60 * 1000;
+
+  var card = document.getElementById('todayCard');
+  if (!card) return;
+  var elUsd = document.getElementById('todayUsd');
+  var elGold = document.getElementById('todayGold');
+  var elCity = document.getElementById('todayCity');
+  var elTemp = document.getElementById('todayTemp');
+  var elTime = document.getElementById('todayTime');
+  var elNote = document.getElementById('todayNote');
+  var elNews = document.getElementById('todayNews');
+  var wUsd = document.getElementById('todayUsdWrap');
+  var wGold = document.getElementById('todayGoldWrap');
+  var wWeather = document.getElementById('todayWeatherWrap');
+  var row1 = document.getElementById('todayRow1');
+  var row2 = document.getElementById('todayRow2');
+
+  var CITIES = {
+    cairo: { name: 'القاهرة', lat: 30.0444, lon: 31.2357 },
+    ismailia: { name: 'الإسماعيلية', lat: 30.5965, lon: 32.2715 }
+  };
+
+  function show(el, on) { if (el) el.classList.toggle('hidden', !on); }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+
+  function fmtClock(ts) {
+    var d = new Date(ts);
+    var h = d.getHours();
+    var suffix = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ':' + two(d.getMinutes()) + ' ' + suffix;
+  }
+
+  function num(v, decimals) {
+    if (v == null || v === '') return '';
+    var n = Number(v);
+    if (!isFinite(n)) return '';
+    var d = (decimals == null) ? (n % 1 === 0 ? 0 : 2) : decimals;
+    return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function savedCity() {
+    try { return localStorage.getItem('mabni.daily.city') || ''; } catch (e) { return ''; }
+  }
+
+  function pickCity(weather) {
+    if (!weather) return null;
+    var key = savedCity() === 'ismailia' ? 'ismailia' : 'cairo';
+    var w = weather[key] || weather.cairo || weather.ismailia;
+    if (!w) return null;
+    return { name: CITIES[key] ? CITIES[key].name : '', temp: w.temp, condition: w.condition };
+  }
+
+  /* بتحوّل رد /daily لشكل الكارت — أي حقل ناقص أو واقع في errors بيتشال */
+  function mapDaily(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var errs = raw.errors || {};
+    var d = { updatedAt: Date.parse(raw.generated_at) || Date.now(), news: [] };
+
+    var u = raw.usd_egp;
+    if (u && !errs.usd_egp) {
+      var market = (u.market != null) ? u.market : u.official;
+      if (market != null) d.usd = market;
+    }
+
+    var g = raw.gold;
+    if (g && !errs.gold) {
+      var gram = (g.g21 != null) ? g.g21 : g.g24;
+      if (gram != null) d.gold = gram;
+    }
+
+    if (raw.weather && !errs.weather) {
+      var c = pickCity(raw.weather);
+      if (c && c.temp != null) { d.city = c.name; d.temp = c.temp; d.note = c.condition || ''; }
+    }
+
+    if (raw.news && !errs.news && raw.news.length) {
+      for (var i = 0; i < raw.news.length && d.news.length < 3; i++) {
+        var n = raw.news[i];
+        if (n && n.title) d.news.push({ title: n.title, source: n.source || '', link: n.link || '' });
+      }
+    }
+    return d;
+  }
+
+  function paint(d) {
+    if (!d) return;
+    var any = false;
+
+    if (d.usd != null) { elUsd.textContent = num(d.usd); show(wUsd, true); any = true; } else { show(wUsd, false); }
+    if (d.gold != null) { elGold.textContent = num(d.gold); show(wGold, true); any = true; } else { show(wGold, false); }
+    show(row1, d.usd != null || d.gold != null);
+
+    if (d.temp != null) {
+      if (d.city) elCity.textContent = d.city;
+      elTemp.textContent = num(d.temp, 0) + '°';
+      elNote.textContent = d.note || '';
+      show(wWeather, true); show(row2, true); any = true;
+    } else { show(row2, false); }
+
+    elNews.innerHTML = '';
+    if (d.news && d.news.length) {
+      for (var i = 0; i < d.news.length; i++) {
+        var it = d.news[i];
+        var a = document.createElement('a');
+        a.className = 'today-news-item';
+        if (it.link) { a.href = it.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+        var t = document.createElement('span');
+        t.className = 'today-news-title';
+        t.textContent = it.title;
+        a.appendChild(t);
+        if (it.source) {
+          var src = document.createElement('span');
+          src.className = 'today-news-src';
+          src.textContent = it.source;
+          a.appendChild(src);
+        }
+        elNews.appendChild(a);
+      }
+      show(elNews, true); any = true;
+    } else { show(elNews, false); }
+
+    if (!any) { card.classList.add('hidden'); return; }
+
+    elTime.textContent = d.updatedAt ? 'آخر تحديث ' + fmtClock(d.updatedAt) : '';
+    card.classList.remove('hidden');
+    card.classList.toggle('is-stale', !!d.updatedAt && (Date.now() - d.updatedAt > 3 * REFRESH_MS));
+  }
+
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
+  }
+
+  function saveCache(raw) {
+    try { localStorage.setItem(KEY, JSON.stringify(raw)); } catch (e) {}
+  }
+
+  function refresh() {
+    if (!DAILY_URL || !DAILY_KEY) return;
+    fetch(DAILY_URL, { headers: { accept: 'application/json', authorization: 'Bearer ' + DAILY_KEY } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (raw) {
+        if (!raw) return;
+        saveCache(raw);
+        paint(mapDaily(raw));
+      })
+      .catch(function () {});
+  }
+
+  /* لو المستخدم سمح بالموقع قبل كده، بنختار أقرب مدينة من غير أي طلب إذن */
+  function locateOnce() {
+    if (!navigator.permissions || !navigator.geolocation) return;
+    navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+      if (p.state !== 'granted') return;
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var lat = pos.coords.latitude, lon = pos.coords.longitude;
+        function dist(a, b, c, d) {
+          var x = (c - a) * 111, y = (d - b) * 111 * Math.cos(a * Math.PI / 180);
+          return Math.sqrt(x * x + y * y);
+        }
+        var dc = dist(lat, lon, CITIES.cairo.lat, CITIES.cairo.lon);
+        var di = dist(lat, lon, CITIES.ismailia.lat, CITIES.ismailia.lon);
+        var city = di < dc ? 'ismailia' : 'cairo';
+        try { localStorage.setItem('mabni.daily.city', city); } catch (e) {}
+        var c = readCache();
+        if (c) paint(mapDaily(c));
+      }, function () {}, { maximumAge: 600000, timeout: 5000 });
+    }).catch(function () {});
+  }
+
+  var cached = readCache();
+  if (cached) paint(mapDaily(cached));
+  locateOnce();
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      var c = readCache();
+      var at = c ? (Date.parse(c.generated_at) || 0) : 0;
+      if (!c || Date.now() - at > REFRESH_MS) refresh();
+    }
+  });
+
+  /* للاختبار بس */
+  window.__today = paint;
+})();
+</script>
+
+<script>
+/* ===== سطر الحالة تحت الاسم: بدر بيعمل إيه دلوقتي ===== */
+(function () {
+  var sub = document.getElementById('convSub');
+  if (!sub) return;
+
+  var desc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+  var lastApp = sub.textContent;
+  var act = null;
+
+  Object.defineProperty(sub, 'textContent', {
+    configurable: true,
+    get: function () { return desc.get.call(sub); },
+    set: function (v) { lastApp = v; desc.set.call(sub, act || v); }
+  });
+
+  function apply() {
+    desc.set.call(sub, act || lastApp);
+    sub.classList.toggle('is-act', !!act);
+  }
+
+  window.__activity = function (text) { act = text || null; apply(); };
+
+  window.MABNI_ACT = {
+    typing: 'بيكتب',
+    thinking: 'بيفكر',
+    searching: 'بيدوّر',
+    building: 'بيبني تطبيق',
+    publishing: 'بينشر على لينك',
+    reading: 'بيقرا',
+    listening: 'بيسمع'
+  };
 })();
 </script>
 </body>
