@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221140812">
+<meta name="mabni-build" content="20261221140913">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -7584,6 +7584,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       d.innerHTML = renderMarkdown(tail.trim());
       container.appendChild(d);
     }
+    if (window.MabniMath) {
+      try { window.MabniMath.render(container); } catch (e) {}
+    }
   }
 
   function fillModelContent(container, text, prevArtifact) {
@@ -9156,7 +9159,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       const answer = await window.MabniHomework.run(text, atts);
       const botMsg = { role: 'model', text: answer, ts: Date.now() };
       state.current.messages.push(botMsg);
-      $('messages').appendChild(messageElement(botMsg));
+      const node = messageElement(botMsg);
+      $('messages').appendChild(node);
+      if (window.MabniMath) {
+        try { window.MabniMath.render(node); } catch (e) {}
+      }
       await persistCurrent();
       scrollToBottom(true);
       return;
