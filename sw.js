@@ -5,7 +5,7 @@
    ملحوظة: طلبات السيرفر (Cloudflare Worker) مش بتتخزّن ومش بتتعدّل.
 */
 
-const CACHE = 'mabni-shell-v3';
+const CACHE = 'mabni-shell-v4';
 const SHELL = [
   './',
   './index.html',
