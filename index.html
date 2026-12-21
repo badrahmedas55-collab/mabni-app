@@ -2,6 +2,46 @@
 <!-- مبني — نسخة ملف واحد. كل حاجة جواه، بيشتغل من غير سيرفر. -->
 <html lang="ar" dir="rtl">
 <head>
+
+<script>
+/* ===== تحديث تلقائي =====
+   المتصفح بيمسك نسخة HTML قديمة (cache-control: max-age=600)، فبدر ممكن يفضل شايف نسخة قديمة
+   حتى بعد النشر. الكود ده بيسأل السيرفر عن بصمة النسخة، ولو مختلفة بيعمل تحديث لوحده. */
+(function () {
+  var me = document.querySelector('meta[name="mabni-build"]');
+  var mine = me ? me.getAttribute('content') : '';
+  if (!mine) return;
+  var KEY = 'mabni.reloadedFor';
+  var busy = false;
+
+  function check() {
+    if (busy || document.hidden) return;
+    busy = true;
+    fetch('./index.html?check=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        busy = false;
+        if (!html) return;
+        var m = /<meta name="mabni-build" content="([^"]+)"/.exec(html);
+        if (!m || m[1] === mine) return;
+        try {
+          if (sessionStorage.getItem(KEY) === m[1]) return;  // عشان ما نعملش لوب
+          sessionStorage.setItem(KEY, m[1]);
+        } catch (e) { /* فاضي */ }
+        // نسخة جديدة — بنحدّث على طول من غير ما نسأل
+        try { location.replace('./index.html?v=' + encodeURIComponent(m[1])); }
+        catch (e) { location.reload(); }
+      })
+      .catch(function () { busy = false; });
+  }
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  window.addEventListener('focus', check);
+  window.addEventListener('load', function () { setTimeout(check, 1200); });
+  setInterval(check, 3 * 60 * 1000);
+})();
+</script>
+
 <script>
 /* ===== جهاز + توكن جلسة الوركر =====
    الوركر بيسجّل الجهاز مرة واحدة (/device/register)، وبعد كده بيدي توكن من /session
@@ -152,6 +192,7 @@
 </script>
 
 <meta charset="utf-8">
+<meta name="mabni-build" content="202612211307">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
