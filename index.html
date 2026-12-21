@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221134312">
+<meta name="mabni-build" content="20261221134458">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -2970,6 +2970,10 @@ body { background: #000; }
   align-self: flex-end;                          /* في RTL: شمال */
   max-width: 88%;
 }
+
+/* إصلاح: الحاوية بتاعة الشات flex فبتضغط الدايرة لصفر — بنثبتها */
+.orb-slot.on { height: 96px; min-height: 96px; flex: 0 0 96px; }
+.orb-slot { flex: 0 0 auto; }
 </style>
 </head>
 <body>
