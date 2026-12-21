@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221141118">
+<meta name="mabni-build" content="20261221141223">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -10907,7 +10907,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var label = document.getElementById('moneyMonth');
     if (label) label.textContent = M.month;
     moneyStatus('بجيب مصاريف الشهر…');
-    get('/expenses?month=' + encodeURIComponent(M.month))
+    return get('/expenses?month=' + encodeURIComponent(M.month))
       .then(function (j) {
         renderMoney(j);
         var st = document.getElementById('moneyStatus');
@@ -10951,8 +10951,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       var pr = j.parsed || {};
       var ex = j.expense || {};
       var amt = pr.amount != null ? pr.amount : ex.amount;
-      moneyStatus('اتسجل' + (amt != null ? ': ' + money(amt) : '') + (pr.vendor ? ' — ' + pr.vendor : '') + '.', 'ok');
-      loadMoney();
+      var done = 'اتسجل' + (amt != null ? ': ' + money(amt) : '') + (pr.vendor ? ' — ' + pr.vendor : '') + '.';
+      Promise.resolve(loadMoney()).then(function () { moneyStatus(done, 'ok'); });
     }).catch(function (e) {
       moneyStatus(e && e.code === 'http-404' ? 'الميزة دي لسه مش متنشورة على السيرفر.' : 'مش قادر أسجّل المصروف — جرّب تاني.', 'err');
     });
