@@ -137,10 +137,16 @@
       h.set('authorization', 'Bearer ' + tok);
       return orig.call(window, input, Object.assign({}, init, { headers: h }));
     }
-    return getToken(false).then(withToken).then(function (res) {
+    function legacy() { return orig.call(window, input, init); }
+    return getToken(false).then(function (tok) {
+      if (!tok) return legacy();
+      return withToken(tok);
+    }).then(function (res) {
       if (res.status !== 401) return res;
-      return getToken(true).then(withToken);
-    });
+      return getToken(true).then(function (tok) {
+        return tok ? withToken(tok) : legacy();
+      }).catch(legacy);
+    }).catch(legacy);
   };
 })();
 </script>
@@ -2609,6 +2615,10 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
 
 .set-value.warn { color: var(--warn); }
 .set-note.warn { color: var(--warn); }
+
+
+/* ---------- إصلاحات الـQA ---------- */
+.toast { z-index: 400; }
 </style>
 </head>
 <body>
@@ -2878,7 +2888,6 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
       <p class="set-note" style="text-align:center">مبني — نسخة ١.٠</p>
     </div>
 
-    <!-- مش ظاهرة للمستخدم: بتغذّي منطق التطبيق بس (السيرفر والسر محفورين في الكود) -->
     <div class="hidden" aria-hidden="true">
       <input id="keyInput" type="password" dir="ltr" autocomplete="off" spellcheck="false">
       <button id="toggleKey" type="button"></button>
@@ -2976,7 +2985,7 @@ input.set-input[dir="ltr"] { text-align: left; font-size: 12.5px; }
     </div>
 
     <p class="hint" style="font-size:13.5px;color:var(--muted);margin-top:0">
-      أنا مساعد بالذكاء الاصطناعي جوه مبني، ومحادثاتك بتتحفظ على جهازك.
+      أنا مساعد بالذكاء الاصطناعي جوه مبني، ومحادثاتك بتتحفظ على السيرفر عشان تلاقيها من أي جهاز.
       عشان نكون واضحين من الأول، دي الحدود:
     </p>
 
@@ -3467,6 +3476,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - لو الطلب لعبة: ارسم على canvas أو DOM بيملا عرض الشاشة (مش مربع صغير ثابت)، تحكم باللمس (أزرار كبيرة أو سحب) وبالكيبورد، زر إعادة، واللعبة بتوقف لما التاب يتقفل.
 - لو الطلب موقع: هيدر + أقسام + فوتر، وكل قسم بيتظبط على الموبايل.
 - لو الطلب أداة: الإدخال واضح، النتيجة بتظهر فورًا، وزر مسح.
+- لو الطلب آلة حاسبة: شبكة الأرقام ٣ أعمدة × ٤ صفوف بترتيب ثابت (7 8 9 / 4 5 6 / 1 2 3 / 0) وكل صف dir="ltr" جوه الصفحة العربي، وفاصلة عشرية، و«=» في صف كامل لوحدها أو آخر عمود، وممنوع ترتيب الأرقام بالعربي من اليمين.
 - قبل ما تبعت الكود، راجع بنفسك: هل بيملا الشاشة؟ هل فيه سكرول أفقي؟ هل كل زرار شغال؟
 
 # المهام المجدولة
@@ -4234,14 +4244,39 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return String(data.text == null ? '' : data.text);
   };
 
+  function mabniPendingDevice() {
+    let pending = false;
+    try {
+      const d = window.MABNI && window.MABNI.device ? window.MABNI.device() : null;
+      pending = Boolean(d && d.status === 'pending');
+    } catch (e) { pending = false; }
+    if (pending && !window.__mabniDeviceNudge) {
+      window.__mabniDeviceNudge = true;
+      const row = document.getElementById('devicesRow');
+      const sheet = document.getElementById('devicesSheet');
+      if (row && sheet) {
+        const s = document.getElementById('settingsSheet');
+        if (s) s.classList.remove('hidden');
+        sheet.classList.remove('hidden');
+      }
+    }
+    return pending;
+  }
+
   W.describeError = function (err) {
     const code = (err && err.code) || 'unknown';
     switch (code) {
       case 'no-worker':
         return { text: 'مفيش عنوان سيرفر متسجّل.', link: '', linkText: '' };
       case 'bad-key':
-        return { text: 'السر (المفتاح) اللي متسجّل مش مقبول للسيرفر. راجع الإعدادات.', link: '', linkText: '' };
+        if (mabniPendingDevice()) {
+          return { text: 'الجهاز ده لسه مستني موافقة. افتح مبني من جهاز مفعّل ووافق عليه من الإعدادات › الأجهزة.', link: '', linkText: '' };
+        }
+        return { text: 'مش قادر أوصل للسيرفر — افتح الإعدادات › الأجهزة وجرّب تاني.', link: '', linkText: '' };
       case 'network':
+        if (mabniPendingDevice()) {
+          return { text: 'الجهاز ده لسه مستني موافقة. افتح مبني من جهاز مفعّل ووافق عليه من الإعدادات › الأجهزة.', link: '', linkText: '' };
+        }
         return { text: 'مش قادر أوصل للسيرفر. اتأكد إن اللينك صح وإن النت شغال.', link: '', linkText: '' };
       case 'bad-response':
         return { text: 'السيرفر رد بشكل مش متوقع.', link: '', linkText: '' };
@@ -4817,8 +4852,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           link: '', linkText: ''
         };
       case 'network':
+        if (mabniPendingDevice()) {
+          return {
+            text: 'الجهاز ده لسه مستني موافقة. افتح مبني من جهاز مفعّل ووافق عليه من الإعدادات › الأجهزة.',
+            link: '', linkText: ''
+          };
+        }
         return {
-          text: 'مش قادر أوصل لخدمة Gemini. اتأكد إن النت شغال وجرّب تاني.',
+          text: 'مش قادر أوصل للسيرفر. اتأكد إن النت شغال وجرّب تاني.',
           link: '', linkText: ''
         };
       case 'busy':
@@ -5855,9 +5896,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   let toastTimer = null;
   function toast(text) {
     const box = $('toast');
-    box.innerHTML = '<span>' + escapeHtml(text) + '</span>';
-    box.classList.remove('hidden');
     clearTimeout(toastTimer);
+    box.classList.add('hidden');
+    box.innerHTML = '<span>' + escapeHtml(text) + '</span>';
+    void box.offsetWidth; /* بنعيد الحركة من الأول */
+    box.classList.remove('hidden');
     toastTimer = setTimeout(function () { box.classList.add('hidden'); }, 2800);
   }
 
@@ -6409,6 +6452,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     }
 
     function mount(v) {
+      Array.prototype.forEach.call(document.querySelectorAll('.frame-wrap'), function (n) {
+        if (!bodyHost.contains(n)) n.remove();
+      });
       bodyHost.innerHTML = '';
       frameWrapEl = null;
       closeBtnEl = null;
@@ -6428,7 +6474,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       const iframe = document.createElement('iframe');
       iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock');
       iframe.setAttribute('title', 'معاينة ' + v.title);
-      iframe.srcdoc = buildPreviewDoc(v.html);
+      const doc = buildPreviewDoc(v.html);
+      iframe.srcdoc = /^<!doctype/i.test(doc) ? doc : '<!DOCTYPE html>' + doc;
       frameWrap.appendChild(iframe);
 
       const closeBtn = document.createElement('button');
@@ -7260,6 +7307,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     state.conversations.forEach(function (conv) {
       const li = document.createElement('li');
       li.className = 'conv-item' + (conv.id === currentId ? ' active' : '');
+      li.setAttribute('role', 'button');
+      li.setAttribute('tabindex', '0');
+      li.setAttribute('aria-current', conv.id === currentId ? 'true' : 'false');
+      li.setAttribute('aria-label', conv.title + ' — ' + timeAgo(conv.updatedAt) + '، ' +
+        conv.count + ' رسالة' + (conv.id === currentId ? '، المحادثة المفتوحة' : ''));
+      li.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openConversation(conv.id); }
+      });
 
       const text = document.createElement('span');
       text.className = 'conv-text';
@@ -8021,6 +8076,30 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       return btoa(bin);
     }
 
+    let micTick = null;
+    let micStart = 0;
+
+    function stopMicTicker() {
+      if (micTick) { clearInterval(micTick); micTick = null; }
+      if (window.MABNI && window.MABNI.statusDone) window.MABNI.statusDone();
+    }
+
+    function startMicTicker() {
+      micStart = Date.now();
+      stopMicTicker();
+      const paint = function () {
+        const s = Math.floor((Date.now() - micStart) / 1000);
+        const mm = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+        if (window.MABNI && window.MABNI.setStatus) {
+          window.MABNI.setStatus('بسجّل صوت… ' + mm + ' — دوس تاني عشان أبعته');
+        }
+        const b = $('micBtn');
+        if (b) b.setAttribute('aria-label', 'وقّف التسجيل — سجّلت ' + mm);
+      };
+      paint();
+      micTick = setInterval(paint, 1000);
+    }
+
     function micState(on, busy) {
       const btn = $('micBtn');
       if (!btn) return;
@@ -8032,12 +8111,25 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     async function start() {
       if (!canRecord()) { toast('المتصفح ده مش بيسجّل صوت'); return; }
       if (!useWorker()) { toast('الصوت محتاج عنوان السيرفر والسر في الإعدادات'); return; }
+      if (!window.isSecureContext) {
+        toast('الميكروفون بيشتغل على لينك https بس');
+        return;
+      }
       try {
         micStream = await navigator.mediaDevices.getUserMedia({
           audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
         });
       } catch (e) {
-        toast('مش قادر أوصل للميكروفون — اسمح للموقع يستخدمه');
+        const n = (e && e.name) || '';
+        if (n === 'NotAllowedError' || n === 'SecurityError') {
+          toast('المتصفح رافض الميكروفون — دوس على علامة القفل جنب العنوان واسمح للميكروفون');
+        } else if (n === 'NotFoundError' || n === 'OverconstrainedError') {
+          toast('مفيش ميكروفون متوصل بالجهاز ده');
+        } else if (n === 'NotReadableError' || n === 'AbortError') {
+          toast('الميكروفون مشغول بتطبيق تاني — اقفله وجرّب تاني');
+        } else {
+          toast('مش قادر أشغّل الميكروفون — جرّب من متصفح تاني');
+        }
         return;
       }
       chunks = [];
@@ -8059,12 +8151,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       try { recorder.start(); } catch (e) { toast('مش قادر أبدأ التسجيل'); return; }
       recording = true;
       micState(true, false);
-      toast('بسجّل… دوس تاني عشان أبعته');
+      startMicTicker();
     }
 
     function stop() {
       if (!recording || !recorder) return;
       recording = false;
+      stopMicTicker();
       micState(false, true);
       try { recorder.stop(); } catch (e) { micState(false, false); }
     }
@@ -8098,11 +8191,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         await sendMessage();
       } catch (err) {
         const code = err && err.code;
-        if (code === 'worker-old') toast('السيرفر قديم — نزّل نسخة الوركر الجديدة');
+        if (mabniPendingDevice()) toast('الجهاز ده مستني موافقة — افتح الإعدادات › الأجهزة');
+        else if (code === 'worker-old') toast('السيرفر قديم — نزّل نسخة الوركر الجديدة');
+        else if (code === 'network') toast('مش قادر أوصل للسيرفر — اتأكد إن النت شغال وجرّب تاني');
         else if (code === 'too-big') toast('التسجيل طويل — سجّل أقل من دقيقة');
         else if (code === 'bad-key') toast('السر بتاع السيرفر غلط');
         else toast('مش عارف أفرّغ التسجيل دلوقتي');
       } finally {
+        stopMicTicker();
         micState(false, false);
       }
     }
