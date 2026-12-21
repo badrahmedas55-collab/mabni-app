@@ -99,7 +99,7 @@
 
   <section class="card hidden" id="gateCard">
     <h2>محتاج موافقة</h2>
-    <p class="state">التطبيق ده بيسجّل نفسه كجهاز عشان يقدر يستخدم الموديل. افتح مبني › الإعدادات › الأجهزة، ووافق على الجهاز اللي اسمه «ذاكرلي»، وبعدين دوس «جرّب تاني».</p>
+    <p class="state">الجهاز ده لسه مستني موافقة عشان يستخدم الموديل. افتح مبني › الإعدادات › الأجهزة، ووافق على الجهاز، وبعدين دوس «جرّب تاني».</p>
     <div class="bar"><button id="retry" class="primary" type="button">جرّب تاني</button></div>
   </section>
 
@@ -110,6 +110,8 @@
 (function () {
   var WORKER = 'https://mabni.badr-ahmed-as55.workers.dev';
   var DEV_KEY = 'zakerli.device.v1';
+  var SHARED_KEY = 'mabni.device.v1';   // نفس جهاز مبني — صفحة واحدة = جهاز واحد
+  var devStore = DEV_KEY;
   var PROG_KEY = 'zakerli.progress.v1';
 
   var notes = document.getElementById('notes');
@@ -157,14 +159,20 @@
     return s;
   }
   function device() {
+    // ١) لو التطبيق الأم سجّل جهاز على نفس المتصفح، بنستخدمه هو مش نسجّل واحد جديد
+    var shared = null;
+    try { shared = JSON.parse(localStorage.getItem(SHARED_KEY) || 'null'); } catch (e) {}
+    if (shared && shared.id && shared.key) { devStore = SHARED_KEY; return shared; }
+    // ٢) مفيش جهاز مشترك — بنستخدم جهازنا المحفوظ
     var d = null;
     try { d = JSON.parse(localStorage.getItem(DEV_KEY) || 'null'); } catch (e) {}
-    if (d && d.id && d.key) return d;
+    if (d && d.id && d.key) { devStore = DEV_KEY; return d; }
     d = { id: hex(12), key: hex(32), name: 'ذاكرلي', status: '' };
+    devStore = DEV_KEY;
     try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) {}
     return d;
   }
-  function saveDevice(d) { try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) {} }
+  function saveDevice(d) { try { localStorage.setItem(devStore || DEV_KEY, JSON.stringify(d)); } catch (e) {} }
 
   var cached = { token: '', exp: 0 };
   function register() {
@@ -172,7 +180,7 @@
     return fetch(WORKER + '/device/register', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ device_id: d.id, device_key: d.key, name: 'ذاكرلي' })
+      body: JSON.stringify({ device_id: d.id, device_key: d.key, name: d.name || 'ذاكرلي' })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.ok === false) throw new Error('register');
       d.status = j.status || 'pending';
