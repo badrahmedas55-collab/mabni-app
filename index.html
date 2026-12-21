@@ -38,7 +38,10 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   window.addEventListener('focus', check);
   window.addEventListener('load', function () { setTimeout(check, 1200); });
-  setInterval(check, 3 * 60 * 1000);
+  ['click', 'touchstart', 'keydown'].forEach(function (evt) {
+    document.addEventListener(evt, function () { check(); }, { once: true, passive: true });
+  });
+  setInterval(check, 30 * 1000);
 })();
 </script>
 
@@ -192,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="202612211307">
+<meta name="mabni-build" content="202612211309">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
