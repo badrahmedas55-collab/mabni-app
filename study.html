@@ -240,9 +240,34 @@
   });
 
   /* ---------- الموديل ---------- */
-  var SYS = 'انت مساعد مذاكرة للطلبة المصريين. بتاخد نص درس أو صورة منه، وترجّع JSON بس من غير أي كلام تاني بالشكل ده بالظبط: ' +
-    '{"summary":"ملخص عربي واضح في 5 إلى 8 سطور، بنقط، بالمصري البسيط","questions":[{"q":"سؤال","options":["أ","ب","ج","د"],"answer":0}]} ' +
-    'اعمل من 4 لـ 6 أسئلة اختيار من متعدد، والإجابة الصح في خانة answer برقمها من 0. ممنوع أي شرح بره الـJSON.';
+  var SYS = 'انت مساعد مذاكرة للطلبة المصريين. بتاخد نص درس أو ملف/صورة منه، وترجّع JSON بس من غير أي كلام تاني بالشكل ده بالظبط: ' +
+    '{"quote":"جملة حرفية منقولة حرفيًا من الملف أو النص اللي قدامك","summary":"ملخص عربي واضح في 5 إلى 8 سطور، بنقط، بالمصري البسيط","questions":[{"q":"سؤال","options":["أ","ب","ج","د"],"answer":0}]} ' +
+    'قواعد صارمة: (1) كل حاجة لازم تكون من محتوى الملف/النص اللي قدامك، ممنوع أي معلومة من برّه. ' +
+    '(2) quote لازم تكون جملة موجودة حرفيًا في المصدر — لو مش قادر تقرا المصدر سيب quote فاضية. ' +
+    '(3) الأسئلة عن تفاصيل الدرس نفسه (أسماء، تعريفات، وظايف، أرقام)، مش أسئلة عامة زي «إيه القاعدة الأساسية». ' +
+    '(4) اعمل من 4 لـ 6 أسئلة، والإجابة الصح في خانة answer برقمها من 0. ممنوع أي شرح بره الـJSON.';
+
+  // كلمات مفتاحية للمقارنة بين الأسئلة والمصدر
+  var STOP = ('من في على عن الى إلى مع هذا هذه ذلك التي الذي اللي كان كانت يكون ممكن لازم كل بعض غير بين ' +
+    'هو هي هم انا أنا انت أنت احنا إحنا لكن او أو ثم قد لقد ما لا لم لن ان أن إن ايه إيه ليه فيه فيها عليه عليها ' +
+    'درس الدرس نص الملف الصورة محتوى التالي ده دي كده').split(/\s+/);
+  function words(s) {
+    return String(s || '').toLowerCase().replace(/[^\u0600-\u06FF0-9a-z\s]/g, ' ').split(/\s+/)
+      .filter(function (w) { return w.length >= 3 && STOP.indexOf(w) === -1; });
+  }
+  function grounded(questions, source) {
+    var src = {};
+    words(source).forEach(function (w) { src[w] = 1; });
+    var hit = 0;
+    (questions || []).forEach(function (q) {
+      var txt = (q.q || '') + ' ' + (q.options || []).join(' ');
+      var ws = words(txt);
+      var shared = 0;
+      for (var i = 0; i < ws.length; i++) if (src[ws[i]]) shared++;
+      if (shared >= 2) hit++;
+    });
+    return (questions && questions.length) ? hit / questions.length : 0;
+  }
 
   function parseJson(text) {
     var t = String(text || '').trim();
@@ -252,7 +277,7 @@
     return JSON.parse(t);
   }
 
-  function ask(message, att) {
+  function ask(message, att, sys) {
     return token().then(function (tok) {
       return fetch(WORKER + '/chat', {
         method: 'POST',
@@ -261,7 +286,7 @@
           conversation_id: 'zakerli-' + device().id,
           message: message,
           extra: '',
-          system_prompt: SYS,
+          system_prompt: sys || SYS,
           model: 'gemini-helium',
           attachments: att ? [{ kind: att.kind, name: att.name, mime: att.mime, data: att.kind === 'text' ? att.text : att.data }] : []
         })
@@ -379,26 +404,56 @@
     summaryCard.classList.add('hidden');
     quizCard.classList.add('hidden');
 
-    var msg = 'لخّص الدرس ده واعمل عليه أسئلة.\n\n' + text;
-    ask(msg, attachment).then(function (raw) {
-      var data;
+    var msg = (text ? ('الدرس:\n' + text + '\n\n') : '') +
+      'لخّص الدرس ده واعمل عليه أسئلة من محتواه بالظبط، وابدأ بـ quote جملة حرفية من المصدر.';
+    var isFile = Boolean(attachment);
+
+    function attempt(strict) {
+      var sys = strict ? (SYS + ' انتبه: المرة اللي فاتت خرجت عن المصدر. لو مش قادر تقرا الملف سيب quote فاضية ومرجعش أي سؤال.') : SYS;
+      return ask(msg + (strict ? '\n\n(التزم بالمصدر حرفيًا.)' : ''), attachment, sys);
+    }
+
+    function check(data) {
+      if (!data || !data.summary) return 'bad';
+      var quote = String(data.quote || '').trim();
+      if (isFile && quote.length < 10) return 'noquote';
+      var src = text + ' ' + quote;
+      if (src.trim().length < 60) return 'nosource';
+      if (grounded(data.questions, src) < 0.5) return 'ungrounded';
+      return 'ok';
+    }
+
+    attempt(false).then(function (raw) {
+      var data = null;
       try { data = parseJson(raw); } catch (e) { data = null; }
-      if (!data || !data.summary) {
-        // لو الموديل رد نص عادي، بنعرضه كملخص من غير أسئلة
-        renderSummary(String(raw || '').slice(0, 4000));
-        setState('الموديل رد من غير أسئلة المرة دي — جرّب تاني لو عايز أسئلة.', true);
-        return;
-      }
+      var verdict = check(data);
+      if (verdict === 'ok') return data;
+      return attempt(true).then(function (raw2) {
+        var d2 = null;
+        try { d2 = parseJson(raw2); } catch (e) { d2 = null; }
+        var v2 = check(d2);
+        if (v2 === 'ok') return d2;
+        if (v2 === 'noquote') throw new Error('unreadable');
+        if (v2 === 'ungrounded' || v2 === 'nosource') throw new Error('ungrounded');
+        throw new Error('bad');
+      });
+    }).then(function (data) {
       renderSummary(data.summary);
       if (data.questions && data.questions.length) renderQuiz(data.questions);
       var p = loadProgress();
       if (!p.sessions) saveProgress(p);
-      setState('');
+      setState(data.quote ? ('من المصدر: «' + String(data.quote).slice(0, 90) + '»') : '');
     }).catch(function (err) {
       var m = String(err && err.message || '');
       if (m === 'pending') {
         gateCard.classList.remove('hidden');
         setState('الجهاز لسه مستني موافقة.', true);
+      } else if (m === 'unreadable') {
+        setState('مش قادر أقرا الملف ده. جرّب صورة أوضح، أو الصق نص الدرس وأنا أشتغل عليه.', true);
+      } else if (m === 'ungrounded') {
+        setState('اللي رجع من الموديل مش من نص الدرس، فمش هعرض أسئلة ملهاش سند. جرّب تلصق النص أو ترفع ملف أوضح.', true);
+      } else if (m === 'bad') {
+        setState('مش قدرت أطلع ملخص وأسئلة من المحتوى ده. جرّب نص أطول شوية.', true);
       } else if (m === 'http') {
         setState('السيرفر رفض الطلب — جرّب تاني بعد شوية.', true);
       } else {
