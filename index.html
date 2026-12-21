@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221153704">
+<meta name="mabni-build" content="20261221153856">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3195,6 +3195,29 @@ svg { stroke-width: 1.7; }
 /* زرار «اسمع» ما يتمددش بعرض الفقاعة */
 .msg-model .speak-btn { align-self: flex-start; width: auto; }
 
+
+
+/* ---------- ٢.١) اللينكات والكلمات الطويلة ما تكسرش الشات ---------- */
+
+.msg-model .md, .msg-user .bubble { overflow-wrap: anywhere; }
+
+.msg-model .md a {
+  direction: ltr;
+  unicode-bidi: isolate;
+  word-break: break-word;
+  color: #9fe4d0;
+  text-decoration-color: rgba(126, 212, 188, 0.4);
+  text-underline-offset: 2px;
+}
+
+.msg-model .md code.inline {
+  direction: ltr;
+  unicode-bidi: isolate;
+  word-break: break-word;
+}
+
+/* سطر فيه عربي وإنجليزي مع بعض: نخلي كل جزء يتقري في اتجاهه */
+.msg-model .md p { text-align: start; }
 
 /* ---------- ٣) كارت «اليوم» ---------- */
 
