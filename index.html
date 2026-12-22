@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261222112112">
+<meta name="mabni-build" content="20261222112156">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -12569,6 +12569,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (player) {
       try { player.pause(); } catch (e) {}
       if (player.src && player.src.indexOf('blob:') === 0) { try { URL.revokeObjectURL(player.src); } catch (e) {} }
+      if (player.parentNode) player.parentNode.removeChild(player);
       player = null;
     }
     if (playBtn) { playBtn.classList.remove('is-playing'); }
@@ -12609,6 +12610,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       var url = URL.createObjectURL(blob);
       player = new Audio();
       player.src = url;
+      // بنحطه في الصفحة (مخفي) عشان التشغيل يبقى مضمون جوه WebView على الأندرويد
+      player.setAttribute('aria-hidden', 'true');
+      player.style.display = 'none';
+      player.setAttribute('data-mabni-tts', '1');
+      document.body.appendChild(player);
+      window.MABNI.__lastAudio = player;
       player.addEventListener('ended', function () { stopPlay(); });
       player.addEventListener('error', function () { stopPlay(); speakFailed(); });
       var p = player.play();
