@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261222112156">
+<meta name="mabni-build" content="20261222114702">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3922,6 +3922,53 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   border: 1px solid var(--line);
   background: #0c0e10;
 }
+
+/* الخزنة: الوجهات المعتمدة */
+.vault-hosts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+
+.vh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #101214;
+  font-size: 11.5px;
+  color: #b9c0c8;
+  direction: ltr;
+}
+
+.vh-x {
+  border: 0;
+  background: transparent;
+  color: #d98b8b;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.vh-x:hover { background: rgba(217, 139, 139, 0.12); }
+
+.vh-add {
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.vh-add:hover { border-color: var(--accent-line); color: var(--accent); }
+.vh-add.hidden { display: none; }
+
+.vh-form { display: flex; gap: 6px; align-items: center; width: 100%; margin-top: 4px; }
+.vh-form .feat-input { margin: 0; padding: 8px 10px; font-size: 13px; }
+.vh-form .btn { flex: 0 0 auto; min-height: 38px; }
+
+.vh-allow { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -12639,11 +12686,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         '<span class="set-head-title" id="vaultTitle">الخزنة</span>' +
         '<span class="head-ghost" aria-hidden="true"></span>' +
       '</div>' +
-      '<p class="set-note" style="margin:2px 2px 12px">بتحفظ الأسرار مشفّرة. الأسماء بس هي اللي بتظهر هنا، والقيم مش بتتعرض ولا في أي رد.</p>' +
+      '<p class="set-note" style="margin:2px 2px 12px">بتحفظ الأسرار مشفّرة. الأسماء بس هي اللي بتظهر هنا، والقيم مش بتتعرض ولا في أي رد. السر بيتقيد بمكان واحد، ومش بيتبعت لمكان تاني. ولو حاول حد يوديه لمكان غريب، بيترفض.</p>' +
       '<div id="vaultList" class="vault-list"></div>' +
       '<div class="feat-label" style="margin-top:16px">إضافة سر جديد</div>' +
       '<input id="vaultName" class="feat-input feat-one" type="text" placeholder="الاسم (مثال: مفتاح الموقع)" autocomplete="off">' +
       '<input id="vaultValue" class="feat-input feat-one" type="password" placeholder="القيمة" autocomplete="new-password">' +
+      '<input id="vaultHost" class="feat-input feat-one" type="text" dir="ltr" placeholder="الموقع اللي هيستخدمه السر (اختياري) — مثال: api.stripe.com" autocomplete="off" spellcheck="false">' +
       '<div class="feat-row"><button id="vaultAdd" class="btn primary" type="button">احفظ</button></div>' +
       '<p id="vaultStatus" class="feat-note hidden" role="status"></p>' +
     '</div>';
@@ -12672,17 +12720,126 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     p.className = 'feat-note' + (kind ? ' ' + kind : '');
   }
 
-  function vaultRow(name, when) {
+  function hostChip(name, host) {
+    var chip = document.createElement('span');
+    chip.className = 'vh-chip';
+    var tx = document.createElement('span');
+    tx.textContent = host;
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'vh-x';
+    x.setAttribute('aria-label', 'امنع ' + host);
+    x.textContent = '×';
+    x.addEventListener('click', async function () {
+      x.disabled = true;
+      try {
+        var res = await api('/vault/deny', { name: name, host: host });
+        var data = await res.json().catch(function () { return null; });
+        if (!res.ok) { vaultError(res, data, name); x.disabled = false; return; }
+        await loadVault();
+        featStatus('vaultStatus', 'اتمنع «' + host + '».');
+      } catch (e) {
+        featStatus('vaultStatus', 'مش قادر أمنع الموقع ده دلوقتي.', 'warn');
+        x.disabled = false;
+      }
+    });
+    chip.appendChild(tx);
+    chip.appendChild(x);
+    return chip;
+  }
+
+  function addHostForm(name) {
+    var wrap = document.createElement('div');
+    wrap.className = 'vh-form';
+    var input = document.createElement('input');
+    input.className = 'feat-input feat-one';
+    input.type = 'text';
+    input.dir = 'ltr';
+    input.placeholder = 'api.example.com';
+    input.spellcheck = false;
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'btn primary small';
+    ok.textContent = 'اسمح';
+    ok.addEventListener('click', async function () {
+      var host = String(input.value || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+      if (!host) { featStatus('vaultStatus', 'اكتب اسم الموقع زي api.example.com.', 'warn'); return; }
+      ok.disabled = true;
+      try {
+        var res = await api('/vault/allow', { name: name, host: host });
+        var data = await res.json().catch(function () { return null; });
+        if (!res.ok) { vaultError(res, data, name); ok.disabled = false; return; }
+        await loadVault();
+        featStatus('vaultStatus', 'اتسمح بـ «' + host + '».');
+      } catch (e) {
+        featStatus('vaultStatus', 'مش قادر أضيف الموقع ده دلوقتي.', 'warn');
+        ok.disabled = false;
+      }
+    });
+    wrap.appendChild(input);
+    wrap.appendChild(ok);
+    return wrap;
+  }
+
+  // رسالة السيرفر بالحرف + زرار «اسمح بالموقع ده» لو الجهة مش معتمدة
+  function vaultError(res, data, name) {
+    var err = (data && data.error) || {};
+    var code = String(err.code || '');
+    var text = String(err.message || readErr(res, data));
+    featStatus('vaultStatus', text, 'warn');
+    var box = $('vaultStatus');
+    if (!box) return;
+    if (code === 'host-not-approved' || code === 'host-denied') {
+      var m = /(?:لـ|الوجهة|to) ?([a-z0-9.-]+\.[a-z]{2,})/i.exec(text);
+      var host = m ? m[1] : '';
+      if (!host) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ghost small vh-allow';
+      b.textContent = 'اسمح بالموقع ده';
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        try {
+          var r2 = await api('/vault/allow', { name: name, host: host });
+          var d2 = await r2.json().catch(function () { return null; });
+          if (!r2.ok) { vaultError(r2, d2, name); return; }
+          await loadVault();
+          featStatus('vaultStatus', 'اتسمح بـ «' + host + '».');
+        } catch (e) { featStatus('vaultStatus', 'مش قادر أضيف الموقع ده دلوقتي.', 'warn'); }
+      });
+      box.appendChild(document.createTextNode(' '));
+      box.appendChild(b);
+    }
+  }
+
+  function vaultRow(it) {
+    var name = String(it.name || '');
+    var hosts = Array.isArray(it.hosts) ? it.hosts.slice() : [];
     var row = document.createElement('div');
     row.className = 'vault-row';
     var tx = document.createElement('div');
     tx.className = 'vault-tx';
     var n = document.createElement('strong');
     n.textContent = name;
-    var s = document.createElement('small');
-    s.textContent = when ? new Date(when).toLocaleDateString('ar-EG') : 'سر محفوظ';
+    var s2 = document.createElement('small');
+    s2.textContent = (it.updated_at ? new Date(it.updated_at).toLocaleDateString('ar-EG') : 'سر محفوظ') +
+      (hosts.length ? '' : ' · مقفول لحد ما تضيف وجهة');
     tx.appendChild(n);
-    tx.appendChild(s);
+    tx.appendChild(s2);
+    var hostRow = document.createElement('div');
+    hostRow.className = 'vault-hosts';
+    hosts.forEach(function (h) { hostRow.appendChild(hostChip(name, String(h))); });
+    var addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'vh-add';
+    addBtn.textContent = hosts.length ? 'أضف وجهة' : 'أضف وجهة (مقفول)';
+    addBtn.addEventListener('click', function () {
+      if (row.querySelector('.vh-form')) return;
+      hostRow.appendChild(addHostForm(name));
+      addBtn.classList.add('hidden');
+    });
+    hostRow.appendChild(addBtn);
+    tx.appendChild(hostRow);
     var del = document.createElement('button');
     del.type = 'button';
     del.className = 'vault-del';
@@ -12693,7 +12850,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       try {
         var res = await api('/vault/delete', { name: name });
         var data = await res.json().catch(function () { return null; });
-        if (!res.ok) { featStatus('vaultStatus', readErr(res, data), 'warn'); del.disabled = false; return; }
+        if (!res.ok) { vaultError(res, data, name); del.disabled = false; return; }
         row.remove();
         refreshVaultCount();
         featStatus('vaultStatus', 'اتمسح «' + name + '».');
@@ -12722,7 +12879,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         p.textContent = 'الخزنة فاضية. ضيف أول سر من تحت.';
         list.appendChild(p);
       } else {
-        items.forEach(function (it) { list.appendChild(vaultRow(String(it.name || ''), it.updated_at)); });
+        items.forEach(function (it) { list.appendChild(vaultRow(it)); });
       }
       refreshVaultCount(items.length);
     } catch (e) {
@@ -12734,17 +12891,22 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   async function vaultAdd() {
     var name = String($('vaultName').value || '').trim();
     var value = String($('vaultValue').value || '');
+    var host = String(($('vaultHost') && $('vaultHost').value) || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
     if (!name) { featStatus('vaultStatus', 'اكتب اسم للسر.', 'warn'); return; }
     if (!value) { featStatus('vaultStatus', 'اكتب القيمة.', 'warn'); return; }
     $('vaultAdd').disabled = true;
     featStatus('vaultStatus', 'بحفظ…');
     try {
-      var res = await api('/vault/set', { name: name, value: value });
+      var body = { name: name, value: value };
+      if (host) body.hosts = [host];
+      var res = await api('/vault/set', body);
       var data = await res.json().catch(function () { return null; });
-      if (!res.ok) { featStatus('vaultStatus', readErr(res, data), 'warn'); $('vaultAdd').disabled = false; return; }
+      if (!res.ok) { vaultError(res, data, name); $('vaultAdd').disabled = false; return; }
       $('vaultName').value = '';
       $('vaultValue').value = '';
-      featStatus('vaultStatus', 'اتحفظ «' + name + '».');
+      if ($('vaultHost')) $('vaultHost').value = '';
+      featStatus('vaultStatus', host ? ('اتحفظ «' + name + '» ومتقيّد بـ ' + host + '.')
+        : ('اتحفظ «' + name + '»، بس من غير وجهة — مش هينفع يتستخدم لحد ما تضيف موقع.'));
       await loadVault();
     } catch (e) {
       featStatus('vaultStatus', 'مش قادر أحفظ دلوقتي — جرّب تاني.', 'warn');
