@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261221161246">
+<meta name="mabni-build" content="20261222111102">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3771,6 +3771,156 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   color: #e6a2a2;
   border-color: rgba(230, 162, 162, 0.4);
   background: rgba(230, 162, 162, 0.1);
+}
+
+/* ---------- ١٥) الصورة والصوت والخزنة والمعرض ---------- */
+
+.head-ghost { width: 40px; height: 40px; flex: 0 0 auto; }
+
+.feat-sheet { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+
+.feat-label {
+  font-size: 12.5px;
+  color: var(--muted-2);
+  margin: 6px 2px 8px;
+  display: block;
+}
+
+.feat-input {
+  width: 100%;
+  background: #101214;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.7;
+  padding: 12px 14px;
+  resize: none;
+  outline: none;
+  transition: border-color 0.16s var(--ease);
+}
+
+.feat-input::placeholder { color: #6d747c; }
+.feat-input:focus { border-color: var(--accent-line); }
+.feat-input.feat-one { margin-bottom: 8px; }
+
+.feat-row { display: flex; gap: 8px; margin-top: 10px; }
+.feat-row .btn { flex: 1; min-height: 46px; }
+
+.feat-note {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--muted-2);
+  margin: 10px 2px 0;
+}
+.feat-note.warn { color: #e2c88a; }
+
+.feat-preview {
+  margin-top: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0c0e10;
+}
+
+.feat-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0c0e10;
+}
+
+/* الخزنة */
+.vault-list { display: flex; flex-direction: column; }
+
+.vault-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.vault-row:last-child { border-bottom: 0; }
+
+.vault-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.vault-tx strong { font-size: 14.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vault-tx small { font-size: 11.5px; color: var(--muted-2); }
+
+.vault-del {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: transparent;
+  color: #d98b8b;
+  cursor: pointer;
+}
+.vault-del:hover { background: rgba(217, 139, 139, 0.1); }
+.vault-del:disabled { opacity: 0.45; }
+
+/* معرض الصور */
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.gal-grid > .feat-note { grid-column: 1 / -1; }
+
+.gal-tile {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0c0e10;
+}
+
+.gal-tile img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.gal-del {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 10, 10, 0.66);
+  backdrop-filter: blur(4px);
+  color: #f0d6d6;
+  cursor: pointer;
+}
+.gal-del:disabled { opacity: 0.5; }
+
+/* زرار السماعة وهو شغال */
+.speak-btn.is-playing { color: var(--accent); border-color: var(--accent-line); }
+
+/* على الموبايل: صندوق الكتابة يفضل مرتاح مع التلات أزرار */
+@media (max-width: 420px) {
+  .composer-inner .attach-btn { width: 34px; height: 34px; }
+  .feat-row .btn { min-height: 44px; }
+}
+
+/* أي لينك صورة في رد بيتعرض كصورة */
+.md-img-link { display: block; margin: 8px 0; }
+.md-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #0c0e10;
 }
 </style>
 </head>
@@ -7464,6 +7614,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     text = text.replace(/(^|[\s(])(https?:\/\/[^\s<)\]]+)/g,
       '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+    text = text.replace(/<a href="(https?:\/\/[^"]+)" target="_blank" rel="noopener noreferrer">([^<]*)<\/a>/g, function (m, u) {
+      if (!/\.(png|jpe?g|webp|gif)(\?|$)/i.test(u)) return m;
+      return '<a class="md-img-link" href="' + u + '" target="_blank" rel="noopener noreferrer">' +
+        '<img class="md-img" src="' + u + '" alt="صورة" loading="lazy"></a>';
+    });
 
     const lines = text.split('\n');
     let html = '';
@@ -10608,7 +10763,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     state: state,
     sendMessage: sendMessage,
     setMode: setMode,
-    renderMarkdown: renderMarkdown
+    renderMarkdown: renderMarkdown,
+    renderChat: renderChat,
+    newConversation: newConversation,
+    persistCurrent: persistCurrent,
+    scrollToBottom: scrollToBottom
   };
 })();
 
@@ -12270,6 +12429,554 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   window.MabniMoney = { load: loadMoney, add: addExpensePhoto };
   window.MabniPool = { load: loadPool };
   window.MabniHomework = { run: runHomework };
+})();
+</script>
+<script>
+/* ===== features.js: صورة، صوت، خزنة، معرض الصور =====
+   كل النداءات على الوركر (session.js بيحط التوكن لوحده على أي طلب ليه). */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function cfg() { return (window.MABNI && window.MABNI.CONFIG) || {}; }
+  function base() { return String(cfg().WORKER_URL || '').replace(/\/+$/, ''); }
+  function App() { return (window.MABNI && window.MABNI.App) || null; }
+  var toastTimer = null;
+  function toast(text) {
+    var box = $('toast');
+    if (!box) return;
+    box.innerHTML = '<span></span>';
+    box.firstChild.textContent = String(text == null ? '' : text);
+    box.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.classList.add('hidden'); }, 2800);
+  }
+
+  function api(path, body, method) {
+    var opts = { method: method || (body ? 'POST' : 'GET') };
+    if (body) {
+      opts.headers = { 'content-type': 'application/json' };
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(base() + path, opts);
+  }
+
+  function readErr(res, data) {
+    var msg = data && data.error && data.error.message;
+    if (msg) return String(msg);
+    if (res && res.status === 401) return 'مبني مش متصل دلوقتي — اقفل التطبيق وافتحه تاني.';
+    if (res && res.status === 429) return 'كترت الطلبات — استنى شوية وجرّب تاني.';
+    return 'حصلت مشكلة — جرّب تاني.';
+  }
+
+  function openSheet(el) { if (el) { el.classList.remove('hidden'); document.body.classList.add('sheet-open'); } }
+  function closeSheet(el) { if (el) el.classList.add('hidden'); }
+
+  /* =========================================================
+     ١) توليد صورة
+     ========================================================= */
+  var imgState = { url: '', prompt: '', busy: false };
+
+  var imgSheet = document.createElement('div');
+  imgSheet.id = 'imgSheet';
+  imgSheet.className = 'sheet-backdrop hidden';
+  imgSheet.innerHTML = '' +
+    '<div class="sheet feat-sheet" role="dialog" aria-modal="true" aria-labelledby="imgSheetTitle">' +
+      '<div class="sheet-head">' +
+        '<button id="imgClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>' +
+        '<span class="set-head-title" id="imgSheetTitle">صورة جديدة</span>' +
+        '<span class="head-ghost" aria-hidden="true"></span>' +
+      '</div>' +
+      '<label class="feat-label" for="imgPrompt">اوصف الصورة اللي عايزها</label>' +
+      '<textarea id="imgPrompt" class="feat-input" rows="3" placeholder="مثال: قطة صغيرة بتشرب لبن في مطبخ دافي"></textarea>' +
+      '<div class="feat-row"><button id="imgGo" class="btn primary" type="button">ولّد الصورة</button></div>' +
+      '<p id="imgStatus" class="feat-note hidden" role="status"></p>' +
+      '<div id="imgPreview" class="feat-preview hidden"></div>' +
+      '<div id="imgActions" class="feat-row hidden">' +
+        '<button id="imgSend" class="btn primary" type="button">ابعت في الشات</button>' +
+        '<button id="imgRetry" class="btn ghost" type="button">وصف تاني</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(imgSheet);
+
+  function imgStatus(text, kind) {
+    var p = $('imgStatus');
+    p.textContent = text || '';
+    p.classList.toggle('hidden', !text);
+    p.className = 'feat-note' + (kind ? ' ' + kind : '');
+  }
+
+  function resetImg() {
+    imgState = { url: '', prompt: '', busy: false };
+    $('imgPreview').innerHTML = '';
+    $('imgPreview').classList.add('hidden');
+    $('imgActions').classList.add('hidden');
+    imgStatus('');
+    $('imgGo').disabled = false;
+    $('imgGo').textContent = 'ولّد الصورة';
+  }
+
+  function openImg() {
+    resetImg();
+    openSheet(imgSheet);
+    setTimeout(function () { var p = $('imgPrompt'); if (p) p.focus(); }, 120);
+  }
+
+  async function generate() {
+    if (imgState.busy) return;
+    var prompt = String($('imgPrompt').value || '').trim();
+    if (prompt.length < 3) { imgStatus('اكتب وصف للصورة الأول.', 'warn'); return; }
+    imgState.busy = true;
+    $('imgGo').disabled = true;
+    $('imgGo').textContent = 'بجهّز…';
+    $('imgPreview').classList.add('hidden');
+    $('imgActions').classList.add('hidden');
+    imgStatus('بجهّز الصورة… ممكن تاخد شوية ثواني.', '');
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 120000);
+    try {
+      var res = await fetch(base() + '/img', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt, store: true }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      var data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || data.ok !== true || !data.url) {
+        var code = (data && data.error && data.error.code) || '';
+        if (code === 'no-ai') imgStatus('توليد الصور مش متظبط على السيرفر دلوقتي.', 'warn');
+        else if (code === 'empty') imgStatus('الوصف قصير — اكتب تفاصيل أكتر.', 'warn');
+        else imgStatus(readErr(res, data), 'warn');
+        imgState.busy = false;
+        $('imgGo').disabled = false;
+        $('imgGo').textContent = 'جرّب تاني';
+        return;
+      }
+      imgState.url = String(data.url);
+      imgState.prompt = prompt;
+      var wrap = $('imgPreview');
+      wrap.innerHTML = '';
+      var img = document.createElement('img');
+      img.className = 'feat-img';
+      img.alt = prompt;
+      img.src = imgState.url;
+      wrap.appendChild(img);
+      wrap.classList.remove('hidden');
+      $('imgActions').classList.remove('hidden');
+      imgStatus(data.note ? String(data.note) : '');
+      imgState.busy = false;
+      $('imgGo').disabled = false;
+      $('imgGo').textContent = 'ولّد نسخة تانية';
+    } catch (e) {
+      clearTimeout(timer);
+      imgState.busy = false;
+      $('imgGo').disabled = false;
+      $('imgGo').textContent = 'جرّب تاني';
+      imgStatus(e && e.name === 'AbortError' ? 'خد وقت طويل — جرّب تاني.' : 'مش قادر أولّد دلوقتي — اتأكد من النت وجرّب تاني.', 'warn');
+    }
+  }
+
+  async function sendImageToChat() {
+    if (!imgState.url) return;
+    var A = App();
+    if (!A || !A.state) { toast('مش قادر أضيف الصورة للشات دلوقتي'); return; }
+    if (!A.state.current) { if (A.newConversation) A.newConversation(); }
+    if (!A.state.current) { toast('افتح محادثة الأول'); return; }
+    var conv = A.state.current;
+    conv.messages.push({
+      role: 'model',
+      image: { prompt: imgState.prompt, src: imgState.url },
+      ts: Date.now()
+    });
+    conv.updatedAt = Date.now();
+    var empty = $('emptyState');
+    if (empty) empty.classList.add('hidden');
+    if (A.renderChat) A.renderChat();
+    if (A.persistCurrent) { try { await A.persistCurrent(); } catch (e) {} }
+    if (A.scrollToBottom) A.scrollToBottom(true);
+    closeSheet(imgSheet);
+    toast('الصورة اتبعتت في الشات');
+  }
+
+  /* =========================================================
+     ٢) الصوت: سماعة على كل رد بتشغّل /tts
+     ========================================================= */
+  var player = null;
+  var playBtn = null;
+
+  function stopPlay() {
+    if (player) {
+      try { player.pause(); } catch (e) {}
+      if (player.src && player.src.indexOf('blob:') === 0) { try { URL.revokeObjectURL(player.src); } catch (e) {} }
+      player = null;
+    }
+    if (playBtn) { playBtn.classList.remove('is-playing'); }
+    playBtn = null;
+  }
+
+  function deviceSpeak(text) {
+    try {
+      if (!window.speechSynthesis) { toast('مش قادر أشغّل الصوت هنا'); return; }
+      var u = new SpeechSynthesisUtterance(text.slice(0, 600));
+      u.lang = 'ar-EG';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (e) { toast('مش قادر أشغّل الصوت هنا'); }
+  }
+
+  function messageText(btn) {
+    var wrap = btn.parentNode;
+    if (!wrap) return '';
+    var clone = wrap.cloneNode(true);
+    var b = clone.querySelector('.speak-btn');
+    if (b) b.remove();
+    return String(clone.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
+  async function speakBtn(btn) {
+    var text = messageText(btn);
+    if (!text) { toast('مفيش كلام أقولّه'); return; }
+    if (playBtn === btn) { stopPlay(); return; }
+    stopPlay();
+    playBtn = btn;
+    btn.classList.add('is-playing');
+    var short = text.length > 1800 ? text.slice(0, 1800) : text;
+    try {
+      var res = await fetch(base() + '/tts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: short, lang: 'ar' })
+      });
+      if (!res.ok) throw new Error('tts-' + res.status);
+      var blob = await res.blob();
+      if (!blob || !blob.size) throw new Error('tts-empty');
+      var url = URL.createObjectURL(blob);
+      player = new Audio();
+      player.src = url;
+      player.addEventListener('ended', function () { stopPlay(); });
+      player.addEventListener('error', function () { stopPlay(); deviceSpeak(short); });
+      var p = player.play();
+      if (p && p.catch) p.catch(function () { stopPlay(); deviceSpeak(short); });
+    } catch (e) {
+      stopPlay();
+      deviceSpeak(short);
+    }
+  }
+
+  /* =========================================================
+     ٣) الخزنة + ٤) معرض الصور (شاشات في الإعدادات)
+     ========================================================= */
+  var vaultSheet = document.createElement('div');
+  vaultSheet.id = 'vaultSheet';
+  vaultSheet.className = 'sheet-backdrop hidden';
+  vaultSheet.innerHTML = '' +
+    '<div class="sheet feat-sheet" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">' +
+      '<div class="sheet-head">' +
+        '<button id="vaultClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>' +
+        '<span class="set-head-title" id="vaultTitle">الخزنة</span>' +
+        '<span class="head-ghost" aria-hidden="true"></span>' +
+      '</div>' +
+      '<p class="set-note" style="margin:2px 2px 12px">بتحفظ الأسرار مشفّرة. الأسماء بس هي اللي بتظهر هنا، والقيم مش بتتعرض ولا في أي رد.</p>' +
+      '<div id="vaultList" class="vault-list"></div>' +
+      '<div class="feat-label" style="margin-top:16px">إضافة سر جديد</div>' +
+      '<input id="vaultName" class="feat-input feat-one" type="text" placeholder="الاسم (مثال: مفتاح الموقع)" autocomplete="off">' +
+      '<input id="vaultValue" class="feat-input feat-one" type="password" placeholder="القيمة" autocomplete="new-password">' +
+      '<div class="feat-row"><button id="vaultAdd" class="btn primary" type="button">احفظ</button></div>' +
+      '<p id="vaultStatus" class="feat-note hidden" role="status"></p>' +
+    '</div>';
+  document.body.appendChild(vaultSheet);
+
+  var galSheet = document.createElement('div');
+  galSheet.id = 'galSheet';
+  galSheet.className = 'sheet-backdrop hidden';
+  galSheet.innerHTML = '' +
+    '<div class="sheet feat-sheet" role="dialog" aria-modal="true" aria-labelledby="galTitle">' +
+      '<div class="sheet-head">' +
+        '<button id="galClose" class="icon-btn" type="button" aria-label="إغلاق">×</button>' +
+        '<span class="set-head-title" id="galTitle">معرض الصور</span>' +
+        '<span class="head-ghost" aria-hidden="true"></span>' +
+      '</div>' +
+      '<p id="galStatus" class="feat-note hidden" role="status"></p>' +
+      '<div id="galGrid" class="gal-grid"></div>' +
+    '</div>';
+  document.body.appendChild(galSheet);
+
+  function featStatus(id, text, kind) {
+    var p = $(id);
+    if (!p) return;
+    p.textContent = text || '';
+    p.classList.toggle('hidden', !text);
+    p.className = 'feat-note' + (kind ? ' ' + kind : '');
+  }
+
+  function vaultRow(name, when) {
+    var row = document.createElement('div');
+    row.className = 'vault-row';
+    var tx = document.createElement('div');
+    tx.className = 'vault-tx';
+    var n = document.createElement('strong');
+    n.textContent = name;
+    var s = document.createElement('small');
+    s.textContent = when ? new Date(when).toLocaleDateString('ar-EG') : 'سر محفوظ';
+    tx.appendChild(n);
+    tx.appendChild(s);
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'vault-del';
+    del.setAttribute('aria-label', 'امسح ' + name);
+    del.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V5h6v2"></path><path d="M6.5 7l.8 12.2h9.4L17.5 7"></path></svg>';
+    del.addEventListener('click', async function () {
+      del.disabled = true;
+      try {
+        var res = await api('/vault/delete', { name: name });
+        var data = await res.json().catch(function () { return null; });
+        if (!res.ok) { featStatus('vaultStatus', readErr(res, data), 'warn'); del.disabled = false; return; }
+        row.remove();
+        refreshVaultCount();
+        featStatus('vaultStatus', 'اتمسح «' + name + '».');
+      } catch (e) {
+        featStatus('vaultStatus', 'مش قادر أمسح دلوقتي — جرّب تاني.', 'warn');
+        del.disabled = false;
+      }
+    });
+    row.appendChild(tx);
+    row.appendChild(del);
+    return row;
+  }
+
+  async function loadVault() {
+    var list = $('vaultList');
+    list.innerHTML = '<p class="feat-note">بجيب الأسماء…</p>';
+    try {
+      var res = await api('/vault/list');
+      var data = await res.json().catch(function () { return null; });
+      if (!res.ok || !data || data.ok !== true) { list.innerHTML = ''; featStatus('vaultStatus', readErr(res, data), 'warn'); return; }
+      var items = data.items || [];
+      list.innerHTML = '';
+      if (!items.length) {
+        var p = document.createElement('p');
+        p.className = 'feat-note';
+        p.textContent = 'الخزنة فاضية. ضيف أول سر من تحت.';
+        list.appendChild(p);
+      } else {
+        items.forEach(function (it) { list.appendChild(vaultRow(String(it.name || ''), it.updated_at)); });
+      }
+      refreshVaultCount(items.length);
+    } catch (e) {
+      list.innerHTML = '';
+      featStatus('vaultStatus', 'مش قادر أجيب الخزنة دلوقتي — جرّب تاني.', 'warn');
+    }
+  }
+
+  async function vaultAdd() {
+    var name = String($('vaultName').value || '').trim();
+    var value = String($('vaultValue').value || '');
+    if (!name) { featStatus('vaultStatus', 'اكتب اسم للسر.', 'warn'); return; }
+    if (!value) { featStatus('vaultStatus', 'اكتب القيمة.', 'warn'); return; }
+    $('vaultAdd').disabled = true;
+    featStatus('vaultStatus', 'بحفظ…');
+    try {
+      var res = await api('/vault/set', { name: name, value: value });
+      var data = await res.json().catch(function () { return null; });
+      if (!res.ok) { featStatus('vaultStatus', readErr(res, data), 'warn'); $('vaultAdd').disabled = false; return; }
+      $('vaultName').value = '';
+      $('vaultValue').value = '';
+      featStatus('vaultStatus', 'اتحفظ «' + name + '».');
+      await loadVault();
+    } catch (e) {
+      featStatus('vaultStatus', 'مش قادر أحفظ دلوقتي — جرّب تاني.', 'warn');
+    }
+    $('vaultAdd').disabled = false;
+  }
+
+  function refreshVaultCount(n) {
+    var el = $('vaultCount');
+    if (!el) return;
+    if (typeof n === 'number') { el.textContent = n ? (n + ' سر') : 'فاضية'; return; }
+    api('/vault/list').then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok) el.textContent = d.count ? (d.count + ' سر') : 'فاضية';
+    }).catch(function () { el.textContent = ''; });
+  }
+
+  function galTile(it) {
+    var tile = document.createElement('div');
+    tile.className = 'gal-tile';
+    var img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = String(it.prompt || 'صورة');
+    img.src = base() + '/m/' + String(it.id) + '.jpg';
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'gal-del';
+    del.setAttribute('aria-label', 'امسح الصورة');
+    del.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+    del.addEventListener('click', async function () {
+      del.disabled = true;
+      try {
+        var res = await api('/m/delete', { id: String(it.id) });
+        var data = await res.json().catch(function () { return null; });
+        if (!res.ok) { featStatus('galStatus', readErr(res, data), 'warn'); del.disabled = false; return; }
+        tile.remove();
+        refreshGalCount();
+        if (!$('galGrid').children.length) {
+          var p = document.createElement('p');
+          p.className = 'feat-note';
+          p.textContent = 'مفيش صور في المعرض.';
+          $('galGrid').appendChild(p);
+        }
+      } catch (e) {
+        featStatus('galStatus', 'مش قادر أمسح الصورة دلوقتي.', 'warn');
+        del.disabled = false;
+      }
+    });
+    tile.appendChild(img);
+    tile.appendChild(del);
+    return tile;
+  }
+
+  async function loadGallery() {
+    var grid = $('galGrid');
+    grid.innerHTML = '<p class="feat-note">بجيب الصور…</p>';
+    featStatus('galStatus', '');
+    try {
+      var res = await api('/m/list');
+      var data = await res.json().catch(function () { return null; });
+      if (!res.ok || !data || data.ok !== true) { grid.innerHTML = ''; featStatus('galStatus', readErr(res, data), 'warn'); return; }
+      var items = data.items || [];
+      grid.innerHTML = '';
+      if (!items.length) {
+        var p = document.createElement('p');
+        p.className = 'feat-note';
+        p.textContent = 'مفيش صور لسه. ولّد صورة من زرار الصورة في الشات.';
+        grid.appendChild(p);
+        refreshGalCount(0);
+        return;
+      }
+      items.forEach(function (it) { grid.appendChild(galTile(it)); });
+      refreshGalCount(items.length);
+    } catch (e) {
+      grid.innerHTML = '';
+      featStatus('galStatus', 'مش قادر أجيب الصور دلوقتي — جرّب تاني.', 'warn');
+    }
+  }
+
+  function refreshGalCount(n) {
+    var el = $('galCount');
+    if (!el) return;
+    if (typeof n === 'number') { el.textContent = n ? (n + ' صورة') : 'فاضية'; return; }
+    api('/m/list').then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok) el.textContent = d.count ? (d.count + ' صورة') : 'فاضية';
+    }).catch(function () { el.textContent = ''; });
+  }
+
+  /* =========================================================
+     التركيب في الواجهة
+     ========================================================= */
+  function icon(paths) {
+    return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+  }
+
+  function buildSettingsBlocks() {
+    var sheet = document.querySelector('#settingsSheet .sheet');
+    if (!sheet) return;
+    var blocks = sheet.querySelectorAll('.set-block');
+    var anchor = null;
+    for (var i = 0; i < blocks.length; i++) {
+      var t = blocks[i].querySelector('.set-block-title');
+      if (t && t.textContent.trim() === 'الذاكرة') { anchor = blocks[i]; break; }
+    }
+    var wrap = document.createElement('div');
+    wrap.innerHTML = '' +
+      '<div class="set-block" id="vaultBlock">' +
+        '<div class="set-block-title">الخزنة</div>' +
+        '<div class="set-card">' +
+          '<button id="vaultRow" class="set-item" type="button">' +
+            '<span class="set-ic">' + icon('<rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4"></rect><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"></path>') + '</span>' +
+            '<span class="set-label">الخزنة</span>' +
+            '<span class="set-value" id="vaultCount"></span>' +
+            '<span class="set-chev">›</span>' +
+          '</button>' +
+        '</div>' +
+        '<p class="set-note">أسرار مشفّرة. الأسماء بس هي اللي بتظهر، والقيم مش بتتعرض في أي مكان.</p>' +
+      '</div>' +
+      '<div class="set-block" id="galBlock">' +
+        '<div class="set-block-title">الصور</div>' +
+        '<div class="set-card">' +
+          '<button id="galRow" class="set-item" type="button">' +
+            '<span class="set-ic">' + icon('<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.4"></rect><path d="M3.8 15.2l4.3-4 3.6 3.2 3-2.6 4.9 4.4"></path><circle cx="8.4" cy="9" r="1.4"></circle>') + '</span>' +
+            '<span class="set-label">معرض الصور</span>' +
+            '<span class="set-value" id="galCount"></span>' +
+            '<span class="set-chev">›</span>' +
+          '</button>' +
+        '</div>' +
+        '<p class="set-note">الصور اللي ولّدتها من الشات، وتقدر تمسح أي واحدة.</p>' +
+      '</div>';
+    var nodes = Array.prototype.slice.call(wrap.children);
+    if (anchor && anchor.parentNode) {
+      for (var k = nodes.length - 1; k >= 0; k--) {
+        anchor.parentNode.insertBefore(nodes[k], anchor.nextSibling);
+      }
+    } else {
+      sheet.appendChild(wrap);
+    }
+  }
+
+  function buildImageButton() {
+    var mic = $('micBtn');
+    if (!mic || $('imgBtn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'imgBtn';
+    btn.type = 'button';
+    btn.className = 'attach-btn';
+    btn.setAttribute('aria-label', 'ولّد صورة');
+    btn.title = 'ولّد صورة';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.6"></rect>' +
+      '<path d="M4 15.4l4.2-4 3.6 3.2 3-2.6 4.6 4.2"></path>' +
+      '<circle cx="8.6" cy="9" r="1.3"></circle></svg>';
+    btn.addEventListener('click', openImg);
+    mic.parentNode.insertBefore(btn, mic.nextSibling);
+  }
+
+  function wire() {
+    buildImageButton();
+    buildSettingsBlocks();
+
+    $('imgClose').addEventListener('click', function () { closeSheet(imgSheet); });
+    imgSheet.addEventListener('click', function (e) { if (e.target === imgSheet) closeSheet(imgSheet); });
+    $('imgGo').addEventListener('click', generate);
+    $('imgRetry').addEventListener('click', function () { resetImg(); $('imgPrompt').focus(); });
+    $('imgSend').addEventListener('click', sendImageToChat);
+
+    var msgs = $('messages');
+    if (msgs) {
+      msgs.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('.speak-btn') : null;
+        if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
+        speakBtn(b);
+      }, true);
+    }
+
+    if ($('vaultRow')) $('vaultRow').addEventListener('click', function () { openSheet(vaultSheet); loadVault(); });
+    if ($('galRow')) $('galRow').addEventListener('click', function () { openSheet(galSheet); loadGallery(); });
+    $('vaultClose').addEventListener('click', function () { closeSheet(vaultSheet); });
+    vaultSheet.addEventListener('click', function (e) { if (e.target === vaultSheet) closeSheet(vaultSheet); });
+    $('vaultAdd').addEventListener('click', vaultAdd);
+    $('galClose').addEventListener('click', function () { closeSheet(galSheet); });
+    galSheet.addEventListener('click', function (e) { if (e.target === galSheet) closeSheet(galSheet); });
+
+    refreshVaultCount();
+    refreshGalCount();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else setTimeout(wire, 0);
+
+  window.MABNI = window.MABNI || {};
+  window.MABNI.Features = { openImage: openImg, openVault: function () { openSheet(vaultSheet); loadVault(); }, openGallery: function () { openSheet(galSheet); loadGallery(); } };
 })();
 </script>
 </body>
