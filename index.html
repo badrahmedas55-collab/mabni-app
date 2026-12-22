@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261222111102">
+<meta name="mabni-build" content="20261222111527">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -12843,7 +12843,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       var res = await api('/m/list');
       var data = await res.json().catch(function () { return null; });
       if (!res.ok || !data || data.ok !== true) { grid.innerHTML = ''; featStatus('galStatus', readErr(res, data), 'warn'); return; }
-      var items = data.items || [];
+      var items = (data.items || []).filter(function (it) { return String(it.kind || 'image') === 'image'; });
       grid.innerHTML = '';
       if (!items.length) {
         var p = document.createElement('p');
@@ -12866,7 +12866,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!el) return;
     if (typeof n === 'number') { el.textContent = n ? (n + ' صورة') : 'فاضية'; return; }
     api('/m/list').then(function (r) { return r.json(); }).then(function (d) {
-      if (d && d.ok) el.textContent = d.count ? (d.count + ' صورة') : 'فاضية';
+      if (!d || !d.ok) { el.textContent = ''; return; }
+      var n = (d.items || []).filter(function (it) { return String(it.kind || 'image') === 'image'; }).length;
+      el.textContent = n ? (n + ' صورة') : 'فاضية';
     }).catch(function () { el.textContent = ''; });
   }
 
