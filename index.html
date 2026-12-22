@@ -195,7 +195,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261222111527">
+<meta name="mabni-build" content="20261222112112">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -4234,10 +4234,6 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
       <button id="testWorkerBtn" type="button"></button>
       <button id="restoreBtn" type="button"></button>
       <p id="workerStatus"></p>
-      <select id="imageRoute">
-        <option value="pollinations">مجاني — Pollinations (من غير مفتاح)</option>
-        <option value="gemini">Gemini (محتاج تفعيل الفوترة على مفتاحك)</option>
-      </select>
       <label id="zipPickBtn" for="zipInput"></label>
       <input id="zipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed">
       <p id="zipStatus"></p>
@@ -4488,13 +4484,7 @@ window.MABNI.CONFIG = {
   WORKER_URL: 'https://mabni.badr-ahmed-as55.workers.dev',
   WORKER_KEY: 'CTgVS8ZwydvRvEbbghohyc4ErkJT85Z4dlgFU8rCv3xgUGKX',
 
-  // طريق الصور الافتراضي: 'pollinations' (مجاني، من غير مفتاح) أو 'gemini' (مدفوع)
-  IMAGE_ROUTE: 'pollinations',
-
-  POLLINATIONS: {
-    BASE: 'https://image.pollinations.ai/prompt/',
-    SIZE: 1024
-  },
+  // الصور كلها بتيجي من /img بتاع الوركر — مفيش أي مزوّد صور تاني.
 
   // موديلات صور Gemini (مدفوعة — محتاجة تفعيل الفوترة على المفتاح)
   // ملاحظة: كل موديلات الصور عند جوجل محتاجة تفعيل الفوترة (مش على الخطة المجانية)
@@ -5227,24 +5217,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 - كود كامل من أول سطر لآخر سطر. ممنوع «...» أو TODO أو «باقي الكود» أو «هنا تحط الكود».
 - لو حسّيت إن الكود مش هيكمّل في رد واحد: ابعت اللي قدرت عليه في بلوك مقفول وقول إنه ناقص، وكمّله في الرد اللي بعده — ومتقولش إنه جاهز.
 - كل CSS و JS جوه الملف.
-- ممنوع أي مصدر خارجي: لا CDN، لا خطوط من النت، لا صور من الإنترنت، لا fetch. الاستثناء الوحيد: تطبيق صور → صور Pollinations زي ما هو مكتوب فوق.
+- ممنوع أي مصدر خارجي: لا CDN، لا خطوط من النت، لا صور من الإنترنت، لا fetch لأي خدمة برة.
 - الأيقونات: SVG جوه الملف أو إيموجي.
 - واجهة عربية RTL، موبايل أولًا، أزرار كبيرة، تباين واضح.
 - يشتغل فورًا من غير أي إعداد، والحفظ في localStorage.
 
 # تطبيقات الصور (لو الطلب «تطبيق يولّد صور من وصف»)
-- لازم تجيب صورة حقيقية من Pollinations — مجاني ومن غير مفتاح:
-  https://image.pollinations.ai/prompt/<النص مشفّر>?width=1024&height=1024&nologo=true&seed=<رقم>
-  النص بيتشفّر بـ encodeURIComponent، والصورة بتتحط في <img src="..."> على طول.
-- ممنوع تمامًا تعمل «مولّد صور» بيرسم نص أو أشكال أو مربعات على canvas أو SVG وتقول دي صورة. ده غش ومرفوض — لو مش قادر تجيب صورة حقيقية، قول كده.
-- الخطة المجانية فيها حد (تقريبًا صورة كل ٤٥ ثانية)، فالتطبيق لازم:
-  - يعرض «بجهّز الصورة…» لحد ما الصورة تحمّل (onload) أو تفشل (onerror).
-  - لو فشلت أو عدّت ٤٥ ثانية من غير نتيجة: رسالة لطيفة بالمصري («الخدمة عليها ضغط، جرّب تاني بعد لحظة») وزرار «جرّب تاني» بيعيد الطلب بـ seed جديد عشان ميعملش كاش.
-  - ميسيبش الشاشة فاضية من غير أي حاجة بتقول إنه بيشتغل.
-- مثال جوه الكود:
-  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?width=1024&height=1024&nologo=true&seed=' + Math.floor(Math.random()*1e9);
-- الخدمة دي بتفهم الإنجليزي أحسن بكتير من العربي: خلي التطبيق يكتب تحت خانة الوصف «الوصف بالإنجليزي بيطلع أدق» ويحط مثال إنجليزي، ويعرض الوصف اللي اتبعت فعلاً.
-- لو الخدمة رجعت خطأ 402 (معناها الحد المجاني: صورة كل ٤٥ ثانية) → نفس الرسالة اللطيفة وزرار «جرّب تاني»، مش خطأ تقني بالكود.
+- ممنوع تمامًا أي مزوّد صور خارجي (لا Pollinations ولا غيره). مفيش أي طلب بيتعمل لخدمة برة.
+- ممنوع تعمل «مولّد صور» بيرسم نص أو أشكال أو مربعات على canvas أو SVG وتقول دي صورة. ده غش ومرفوض.
+- لو المستخدم طالب مولّد صور، قول له بصراحة إن توليد الصور بيعمل من زرار الصورة جوه مبني نفسه (بيستخدم /img بتاع السيرفر)، وإن التطبيق الصغير اللي هيتعمل مش بيولّد صور بنفسه.
+- لو التطبيق محتاج صورة للعرض، استخدم SVG أو إيموجي جوه الملف.
 
 # التعديلات
 لو بعتلك كود نسخة قديمة مع ملاحظة: صلّح المطلوب بالظبط، وارجع النسخة الكاملة في بلوك من نفس النوع، وقول في سطر واحد إيه اللي اتغيّر.
@@ -5618,15 +5600,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return e;
   }
 
-  I.url = function (prompt, seed) {
-    const base = (C.POLLINATIONS && C.POLLINATIONS.BASE) || 'https://image.pollinations.ai/prompt/';
-    const size = (C.POLLINATIONS && C.POLLINATIONS.SIZE) || 1024;
-    const params = new URLSearchParams();
-    params.set('width', String(size));
-    params.set('height', String(size));
-    params.set('nologo', 'true');
-    params.set('seed', String(seed));
-    return base + encodeURIComponent(String(prompt || '').trim()) + '?' + params.toString();
+  I.url = function () {
+    // اتشال: مفيش مزوّد صور خارجي. الصور بتيجي من /img بتاع الوركر.
+    throw makeErr('no-provider');
   };
 
   I.load = function (url, timeoutMs) {
@@ -8756,15 +8732,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   }
 
   async function runImage(prompt) {
-    const route = state.settings.imageRoute || C.IMAGE_ROUTE || 'pollinations';
-
-    if (route === 'gemini' && !state.settings.apiKey) {
-      $('messages').appendChild(errorElement({ code: 'missing-key' }));
-      scrollToBottom(true);
-      openSheet('settings');
-      return;
-    }
-
     state.lastKind = 'image';
     state.lastImagePrompt = prompt;
 
@@ -8773,29 +8740,22 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     const wrap = turnBubble(turn, 'بصوّر… ممكن تاخد كام ثانية <span class="typing"><i></i><i></i><i></i></span>');
 
     try {
-      let image = null;
-
-      if (route === 'gemini') {
-        const out = await G.generateImage({
-          apiKey: state.settings.apiKey,
-          model: state.settings.imageModel || C.IMAGE_MODEL,
-          prompt: prompt,
-          signal: turn.controller.signal
-        });
-        image = { src: out.dataUrl, prompt: prompt, model: out.model, source: 'gemini' };
-      } else {
-        const english = await G.translatePrompt({
-          apiKey: state.settings.apiKey,
-          model: state.settings.model,
-          text: prompt
-        });
-        const seed = Math.floor(Math.random() * 1000000000);
-        const url = I.url(english, seed);
-        // طلب واحد بس: بنجيب الصورة مرة ونعرضها من نسخة محلية
-        const localUrl = await I.loadBlobUrl(url, 60000);
-        state.imageBlobs.set(url, localUrl);
-        image = { src: url, prompt: prompt, english: english, seed: seed, source: 'pollinations' };
+      const imgBase = String(C.WORKER_URL || '').replace(/\/+$/, '');
+      if (!imgBase) throw makeErr('no-worker');
+      const imgRes = await fetch(imgBase + '/img', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt, store: true }),
+        signal: turn.controller.signal
+      });
+      let imgData = null;
+      try { imgData = await imgRes.json(); } catch (e) { imgData = null; }
+      if (!imgRes.ok || !imgData || imgData.ok !== true || !imgData.url) {
+        const code = (imgData && imgData.error && imgData.error.code) || ('http-' + imgRes.status);
+        const msg = (imgData && imgData.error && imgData.error.message) || '';
+        throw makeErr(code, msg);
       }
+      const image = { src: String(imgData.url), prompt: prompt, source: 'server' };
 
       const previousImage = latestImageInChat();
 
@@ -10423,7 +10383,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     $('keyInput').value = state.settings.apiKey || '';
     renderModelPicker();
     if ($('ghTokenInput')) $('ghTokenInput').value = state.settings.githubToken || '';
-    if ($('imageRoute')) $('imageRoute').value = state.settings.imageRoute || C.IMAGE_ROUTE || 'pollinations';
+    if ($('imageRoute')) $('imageRoute').value = state.settings.imageRoute || 'server';
     if ($('workerUrl')) $('workerUrl').value = state.settings.workerUrl || '';
     if ($('workerKey')) $('workerKey').value = state.settings.workerKey || '';
     if ($('voiceOutToggle')) $('voiceOutToggle').checked = Boolean(state.settings.voiceOut);
@@ -10473,7 +10433,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (key && !/^[A-Za-z0-9_\-]{20,}$/.test(key)) {
       toast('مفتاح Gemini شكله مش كامل — اتأكد إنك نسخته كله');
     }
-    const imageRoute = $('imageRoute') ? $('imageRoute').value : (C.IMAGE_ROUTE || 'pollinations');
+    const imageRoute = $('imageRoute') ? $('imageRoute').value : 'server';
     const workerUrl = $('workerUrl') ? $('workerUrl').value.trim() : '';
     const workerKey = $('workerKey') ? $('workerKey').value.trim() : '';
     state.settings = S.saveSettings({
@@ -12615,14 +12575,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     playBtn = null;
   }
 
-  function deviceSpeak(text) {
-    try {
-      if (!window.speechSynthesis) { toast('مش قادر أشغّل الصوت هنا'); return; }
-      var u = new SpeechSynthesisUtterance(text.slice(0, 600));
-      u.lang = 'ar-EG';
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
-    } catch (e) { toast('مش قادر أشغّل الصوت هنا'); }
+  // صوت مبني بييجي من /tts بتاع السيرفر بس. لو رفض، بنقول للمستخدم ونقف.
+  function speakFailed() {
+    toast('مش قادر أشغّل الصوت دلوقتي — جرّب تاني بعد لحظة');
   }
 
   function messageText(btn) {
@@ -12655,12 +12610,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       player = new Audio();
       player.src = url;
       player.addEventListener('ended', function () { stopPlay(); });
-      player.addEventListener('error', function () { stopPlay(); deviceSpeak(short); });
+      player.addEventListener('error', function () { stopPlay(); speakFailed(); });
       var p = player.play();
-      if (p && p.catch) p.catch(function () { stopPlay(); deviceSpeak(short); });
+      if (p && p.catch) p.catch(function () { stopPlay(); speakFailed(); });
     } catch (e) {
       stopPlay();
-      deviceSpeak(short);
+      speakFailed();
     }
   }
 
