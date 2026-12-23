@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223220720">
+<meta name="mabni-build" content="20261223220937">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -9401,27 +9401,24 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     renderDrawer();
   }
 
-  /* الحساب على الجهاز اتغير؟ المحادثات القديمة بتاعة حساب تاني ومش هتقبل إرسال */
-  const OWNER_KEY = 'mabni.owner.v1';
-  function tokenUserId() {
-    return Promise.resolve(window.MABNI && window.MABNI.getSession ? window.MABNI.getSession() : '')
-      .then(function (t) {
-        try {
-          const part = String(t || '').split('.')[1] || '';
-          const pad = part.replace(/-/g, '+').replace(/_/g, '/');
-          const j = JSON.parse(atob(pad + '==='.slice((pad.length + 3) % 4)));
-          return String(j.sub || j.uid || j.user_id || j.id || '');
-        } catch (e) { return ''; }
-      })
-      .catch(function () { return ''; });
-  }
+  /* الحساب على الجهاز اتغير؟ بنقارن المحادثات المحلية بقائمة السيرفر للحساب الحالي.
+     لو آخر محادثة محلية مش موجودة عند السيرفر، يعني الحساب اتغير والمحادثة القديمة هترفض الإرسال. */
   async function guardAccountChange() {
-    const uid = await tokenUserId();
-    if (!uid) return;
-    let prev = '';
-    try { prev = localStorage.getItem(OWNER_KEY) || ''; } catch (e) { prev = ''; }
-    try { localStorage.setItem(OWNER_KEY, uid); } catch (e) { /* مش حرج */ }
-    if (prev && prev !== uid) state.accountChanged = true;
+    if (!useWorker()) return;
+    let remote = null;
+    try { remote = await W.listConversations(workerOpts()); } catch (e) { remote = null; }
+    if (!remote) return;
+    const ids = {};
+    (remote || []).forEach(function (c) {
+      const id = c && (c.id || c.conversation_id || c.conversationId);
+      if (id) ids[id] = true;
+    });
+    state.remoteIds = ids;
+    const list = state.conversations || [];
+    if (!list.length) return;
+    const top = list[0];
+    const hasMsgs = top && (top.count || 0) >= 2;
+    if (top && hasMsgs && !ids[top.id]) state.accountChanged = true;
   }
   function convForbidden(err) {
     const d = String((err && err.detail) || '');
