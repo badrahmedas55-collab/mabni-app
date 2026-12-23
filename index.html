@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223214500">
+<meta name="mabni-build" content="20261223220105">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -4628,18 +4628,6 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
           <span class="set-chev">›</span>
         </button>
       </div>
-    </div>
-
-    <div id="adminBlock" class="set-block hidden">
-      <div class="set-card">
-        <button id="adminRow" class="set-item" type="button">
-          <span class="set-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 5.5 6v5.2c0 3.6 2.6 6.9 6.5 8.2 3.9-1.3 6.5-4.6 6.5-8.2V6z"></path><path d="M9.6 11.8l1.7 1.7 3.3-3.4"></path></svg></span>
-          <span class="set-label">المسؤول</span>
-          <span class="set-value">لوحة التحكم</span>
-          <span class="set-chev">›</span>
-        </button>
-      </div>
-      <p id="adminNote" class="set-note">بتفتح لوحة المسؤول في تاب جديد.</p>
     </div>
 
     <div class="set-block set-block-end">
@@ -10041,6 +10029,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   window.MABNI.setStatus = setStatus;
   window.MABNI.statusDone = statusDone;
+  /* بيستخدمه سكربت متابعة البناء بعد ما يحفظ الرسالة النهائية في المحادثة */
+  window.MABNI.reloadConv = function () {
+    try { if (state.current && state.current.id) openConversation(state.current.id); } catch (e) { }
+  };
 
   function streamingHtml(text) {
     const firstIdx = text.search(/```(app|site|file)/);
@@ -12126,206 +12118,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 })();
 </script>
 <script>
-/* ===== المسؤول: زرار في الإعدادات بيبان لحساب المالك بس =====
-   - بيتأكد من الهوية من التوكن/الجلسة، ولو مش المالك الزرار يفضل مخفي.
-   - لما يدوس: بياخد لينك المسؤول الموقّع من الوركر ويفتحه. */
-(function () {
-  var OWNER_ID = 'u_owner';
-  var shown = false;
-  var busy = false;
-  var cachedLink = '';
-  var cachedAt = 0;
-  var LINK_TTL = 5 * 60 * 1000;
-
-  function cfgUrl() {
-    var c = (window.MABNI && window.MABNI.CONFIG) || {};
-    var st = {};
-    try { st = JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) {}
-    return String(st.workerUrl || c.WORKER_URL || '').replace(/\/+$/, '');
-  }
-
-  function device() {
-    try { return JSON.parse(localStorage.getItem('mabni.device.v1') || 'null') || {}; } catch (e) { return {}; }
-  }
-
-  function b64url(s) {
-    s = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
-    while (s.length % 4) s += '=';
-    try { return decodeURIComponent(escape(atob(s))); } catch (e) { return ''; }
-  }
-
-  function jwtClaims(tok) {
-    var p = String(tok || '').split('.');
-    if (p.length < 2) return null;
-    try { return JSON.parse(b64url(p[1])); } catch (e) { return null; }
-  }
-
-  /* بيدوّر على علامة المالك في أي شكل راجع من السيرفر */
-  function isOwner(obj) {
-    if (!obj || typeof obj !== 'object') return false;
-    var id = obj.user_id || obj.userId || obj.uid || obj.sub || obj.id || (obj.user && (obj.user.id || obj.user.user_id));
-    if (String(id || '') === OWNER_ID) return true;
-    var role = obj.role || obj.user_role || (obj.user && obj.user.role);
-    if (String(role || '') === 'owner' || String(role || '') === OWNER_ID) return true;
-    if (obj.is_owner === true || obj.isOwner === true || obj.owner === true) return true;
-    if (obj.user && (obj.user.is_owner === true || obj.user.role === 'owner')) return true;
-    return false;
-  }
-
-  function show(on) {
-    var block = document.getElementById('adminBlock');
-    if (!block) return;
-    if (on) { block.classList.remove('hidden'); shown = true; }
-    else block.classList.add('hidden');
-  }
-
-  function note(text, err) {
-    var n = document.getElementById('adminNote');
-    if (!n) return;
-    n.textContent = text;
-    n.className = 'set-note' + (err ? ' err' : '');
-  }
-
-  function scanSession() {
-    var d = device();
-    var base = cfgUrl();
-    if (!base || !d.id || !d.key) return Promise.resolve(false);
-    return fetch(base + '/session', {
-      headers: { 'x-device-id': d.id, 'x-device-key': d.key }
-    }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { return isOwner(j); })
-      .catch(function () { return false; });
-  }
-
-  function scanMe() {
-    var base = cfgUrl();
-    if (!base) return Promise.resolve(false);
-    var paths = ['/me', '/account/me', '/whoami'];
-    var i = 0;
-    function next() {
-      if (i >= paths.length) return Promise.resolve(false);
-      var p = paths[i++];
-      return fetch(base + p, { headers: { accept: 'application/json' } })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) { return isOwner(j) ? true : next(); })
-        .catch(function () { return next(); });
-    }
-    return next();
-  }
-
-  /* بيجهّز لينك المسؤول في الخلفية عشان الضغطة تفتح فورًا */
-  function prefetch() {
-    if (cachedLink && (Date.now() - cachedAt) < LINK_TTL) return;
-    fetchLink().then(function (link) {
-      if (link) { cachedLink = link; cachedAt = Date.now(); }
-    }).catch(function () {});
-  }
-
-  function checkOwner() {
-    if (shown) return Promise.resolve(true);
-    if (typeof window.MABNI === 'undefined' || !window.MABNI.getSession) return Promise.resolve(false);
-    return window.MABNI.getSession().then(function (tok) {
-      var claims = jwtClaims(tok);
-      if (claims && isOwner(claims)) { show(true); prefetch(); return true; }
-      return scanSession().then(function (ok) {
-        if (ok) { show(true); prefetch(); return true; }
-        return scanMe().then(function (ok2) { show(ok2); if (ok2) prefetch(); return ok2; });
-      });
-    }).catch(function () { return false; });
-  }
-
-  /* بيدوّر على اللينك في أي شكل راجع */
-  function pickLink(j) {
-    if (!j || typeof j !== 'object') return '';
-    var keys = ['url', 'link', 'admin_url', 'adminUrl', 'href', 'redirect', 'target'];
-    for (var i = 0; i < keys.length; i++) {
-      if (typeof j[keys[i]] === 'string' && /^https?:\/\//.test(j[keys[i]])) return j[keys[i]];
-    }
-    if (j.data && typeof j.data === 'object') return pickLink(j.data);
-    return '';
-  }
-
-  function fetchLink() {
-    var base = cfgUrl();
-    if (!base) return Promise.resolve('');
-    var tries = [
-      ['POST', '/admin/link'],
-      ['GET', '/admin/link'],
-      ['POST', '/admin/session'],
-      ['GET', '/admin']
-    ];
-    var i = 0;
-    function next() {
-      if (i >= tries.length) return Promise.resolve('');
-      var t = tries[i++];
-      return fetch(base + t[1], {
-        method: t[0],
-        headers: { 'content-type': 'application/json', accept: 'application/json' }
-      }).then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) {
-          var link = pickLink(j);
-          return link ? link : next();
-        })
-        .catch(function () { return next(); });
-    }
-    return next();
-  }
-
-  /* تاب جديد من غير window.open: لينك حقيقي بيتداس في نفس لحظة الضغطة */
-  function openTab(url) {
-    var a = document.createElement('a');
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.style.position = 'fixed';
-    a.style.insetInlineStart = '-9999px';
-    a.style.width = '1px';
-    a.style.height = '1px';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
-  }
-
-  function openAdmin() {
-    if (busy) return;
-    /* اللينك بيكون جاهز قبل الضغطة، فالفتح بيحصل فورًا في نفس التاب الجديد */
-    if (cachedLink && (Date.now() - cachedAt) < LINK_TTL) {
-      note('اتفتحت في تاب جديد.');
-      openTab(cachedLink);
-      return;
-    }
-    busy = true;
-    note('بجهّز لوحة المسؤول…');
-    fetchLink().then(function (link) {
-      busy = false;
-      if (!link) { note('مش قادر أفتح لوحة المسؤول دلوقتي — جرّب تاني.', true); return; }
-      cachedLink = link;
-      cachedAt = Date.now();
-      note('اتفتحت في تاب جديد.');
-      openTab(link);
-    }).catch(function () {
-      busy = false;
-      note('مش قادر أفتح لوحة المسؤول دلوقتي — جرّب تاني.', true);
-    });
-  }
-
-  function init() {
-    var row = document.getElementById('adminRow');
-    if (row) row.addEventListener('click', openAdmin);
-    var s = document.getElementById('settingsBtn');
-    if (s) s.addEventListener('click', function () { setTimeout(checkOwner, 60); });
-    setTimeout(checkOwner, 400);
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-
-  window.MABNI = window.MABNI || {};
-  window.MABNI.adminCheck = checkOwner;
-  window.MABNI.adminOpen = openAdmin;
-})();
-</script>
-<script>
 /* ===== المصاريف + الجمعية + الواجب (على عقود الوركر 2.7.0) ===== */
 (function () {
   function base() {
@@ -12890,6 +12682,202 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else setTimeout(build, 0);
+})();
+</script>
+<script>
+/* ===== متابعة البناء: الرسالة النهائية بتوصل من السيرفر بعد ما الاستريم يقفل =====
+   الوركر بيرد فورًا بـ«اللينك هيوصلك هنا» وبيكمّل البناء في الخلفية، والرسالة
+   النهائية بتتحفظ في المحادثة على السيرفر. السكربت ده بيقفل الفراغ:
+   - بعد أي رد فيه وعد بلينك، بيسأل السيرفر كل ٣ ثواني (٣ دقايق بحد أقصى).
+   - أول ما الرسالة النهائية تظهر، بيحفظها في المحادثة المحلية ويعيد رسمها.
+   - عند فتح التطبيق، بيعمل نفس المزامنة، فالرسالة بتلاقيها موجودة لو قفلت ورجعت. */
+(function () {
+  var ACK = /(هيوصلك هنا|هتلاقي الرد هنا أول ما يخلص)/;
+  var POLL_MS = 3000;
+  var MAX_MS = 3 * 60 * 1000;
+  var polling = {};      /* convId -> timer */
+  var booted = false;
+
+  function W() { return window.MABNI && window.MABNI.Worker; }
+  function S() { return window.MABNI && window.MABNI.Storage; }
+
+  function opts() {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) { st = {}; }
+    var c = (window.MABNI && window.MABNI.CONFIG) || {};
+    var url = String(st.workerUrl || c.WORKER_URL || '').replace(/\/+$/, '');
+    var key = String(st.workerKey || '');
+    return { url: url, key: key };
+  }
+
+  function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+
+  function serverMessages(full) {
+    if (!full) return [];
+    var raw = full.messages || (full.conversation && full.conversation.messages) || [];
+    return Array.isArray(raw) ? raw : [];
+  }
+
+  /* بترجع عدد الرسايل الجديدة اللي اتضافت */
+  async function sync(convId) {
+    var o = opts();
+    if (!o.url || !o.key || !convId || !W() || !S()) return 0;
+    var full = null;
+    try { full = await W().getConversation({ url: o.url, key: o.key, id: convId }); } catch (e) { return 0; }
+    var remote = serverMessages(full);
+    if (!remote.length) return 0;
+
+    var local = null;
+    try { local = await S().getConversation(convId); } catch (e) { local = null; }
+    if (!local) return 0;
+
+    var have = {};
+    (local.messages || []).forEach(function (m) { have[norm(m.text)] = true; });
+
+    var added = 0;
+    remote.forEach(function (m) {
+      var role = (m.role === 'assistant' || m.role === 'model') ? 'model' : 'user';
+      if (role !== 'model') return;               /* رسايل المستخدم عندنا بالفعل */
+      var text = String(m.content != null ? m.content : (m.text || ''));
+      if (!norm(text)) return;
+      if (have[norm(text)]) return;
+      local.messages.push({ role: 'model', text: text, ts: Number(m.created_at) || Date.now() });
+      have[norm(text)] = true;
+      added++;
+    });
+
+    if (!added) return 0;
+    local.updatedAt = Date.now();
+    try { await S().saveConversation(local); } catch (e) { return 0; }
+    return added;
+  }
+
+  function note(text) {
+    var box = document.getElementById('messages');
+    if (!box) return;
+    var el = document.createElement('div');
+    el.className = 'model-note build-note';
+    el.textContent = text;
+    box.appendChild(el);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function stopPoll(convId) {
+    if (polling[convId]) { clearInterval(polling[convId]); delete polling[convId]; }
+  }
+
+  function startPoll(convId) {
+    if (!convId || polling[convId]) return;
+    var deadline = Date.now() + MAX_MS;
+    var busy = false;
+    polling[convId] = setInterval(async function () {
+      if (busy) return;
+      busy = true;
+      try {
+        if (Date.now() > deadline) {
+          stopPoll(convId);
+          note('لسه شغال، هكمّل — الرد النهائي هيتحفظ في المحادثة، افتحها تاني بعد شوية وهتلاقيه.');
+          busy = false;
+          return;
+        }
+        var added = await sync(convId);
+        if (added) {
+          stopPoll(convId);
+          if (window.MABNI && window.MABNI.reloadConv) {
+            try { window.MABNI.reloadConv(); } catch (e) { /* خلاص */ }
+          }
+        }
+      } catch (e) { /* نجرب تاني */ }
+      busy = false;
+    }, POLL_MS);
+  }
+
+  function streamingNow() {
+    var box = document.getElementById('messages');
+    return Boolean(box && box.querySelector('.turn-stop'));
+  }
+
+  /* آخر رسالة من مبني في الشاشة فيها وعد بلينك؟ */
+  function lastModelAck() {
+    var box = document.getElementById('messages');
+    if (!box) return false;
+    var nodes = box.querySelectorAll('.msg-model');
+    if (!nodes.length) return false;
+    var last = nodes[nodes.length - 1];
+    return ACK.test(String(last.textContent || ''));
+  }
+
+  /* المحادثة الحالية من المتجر: آخر واحدة اتحدثت */
+  async function activeConvId() {
+    try {
+      var list = await S().listConversations();
+      if (!list || !list.length) return '';
+      return list[0].id || '';
+    } catch (e) { return ''; }
+  }
+
+  async function checkAndWatch() {
+    if (!lastModelAck()) return;
+    var id = await activeConvId();
+    if (id) startPoll(id);
+  }
+
+  function wire() {
+    var box = document.getElementById('messages');
+    if (!box || box.getAttribute('data-bw') === '1') return;
+    box.setAttribute('data-bw', '1');
+    var t = null;
+    var obs = new MutationObserver(function () {
+      if (t) clearTimeout(t);
+      t = setTimeout(function () {
+        if (streamingNow()) return;         /* لسه بيرد — نستنى */
+        checkAndWatch();
+      }, 1200);
+    });
+    obs.observe(box, { childList: true, subtree: true });
+  }
+
+  /* عند الفتح: زامن آخر المحادثات مع السيرفر قبل أي حاجة */
+  async function boot() {
+    if (booted) return;
+    booted = true;
+    var o = opts();
+    if (!o.url || !o.key || !S() || !W()) return;
+    var list = [];
+    try { list = await S().listConversations(); } catch (e) { return; }
+    var top = (list || []).slice(0, 3);
+    var changedCurrent = false;
+    for (var i = 0; i < top.length; i++) {
+      var added = 0;
+      try { added = await sync(top[i].id); } catch (e) { added = 0; }
+      if (added && i === 0) changedCurrent = true;
+    }
+    if (changedCurrent && window.MABNI && window.MABNI.reloadConv) {
+      try { window.MABNI.reloadConv(); } catch (e) { /* خلاص */ }
+    }
+    /* لو آخر رسالة في المحادثة المفتوحة لسه وعد، نكمل مراقبة */
+    setTimeout(checkAndWatch, 1500);
+  }
+
+  function init() {
+    wire();
+    setTimeout(boot, 2500);
+    /* أي تنقّل بين المحادثات بيرجّع الرسم من جديد */
+    var box = document.getElementById('messages');
+    if (box) {
+      new MutationObserver(function () {
+        if (!document.getElementById('messages')) return;
+        wire();
+      }).observe(document.body, { childList: true, subtree: false });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  window.MABNI = window.MABNI || {};
+  window.MABNI.buildSync = sync;
+  window.MABNI.buildWatchCheck = checkAndWatch;
 })();
 </script>
 <script>
