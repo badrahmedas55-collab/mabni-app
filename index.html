@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223095654">
+<meta name="mabni-build" content="20261223213946">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -5763,7 +5763,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     });
   };
 
-  // بنجيب الصورة مرة واحدة بس (الخدمة بتسمح بصورة كل ٤٥ ثانية، فكل طلب بيتحسب)
+  // بنجيب الصورة مرة واحدة بس
   // وبنرجّع لينك محلي نعرضه وننزّل منه من غير ما نعمل طلب تاني.
   I.loadBlobUrl = async function (url, timeoutMs) {
     const ctrl = new AbortController();
@@ -6724,7 +6724,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         };
       case 'image-limit':
         return {
-          text: 'الخدمة المجانية بتسمح بصورة واحدة كل ٤٥ ثانية، ولسه بدري. استنى شوية وجرّب تاني، أو بدّل لموديل صور Gemini من الإعدادات (محتاج تفعيل الفوترة).',
+          text: 'مقدرتش أولّد الصورة دلوقتي. جرّب تاني بعد لحظة، ولو كررت المشكلة بسّط الوصف شوية.',
           link: '', linkText: ''
         };
       case 'image-timeout':

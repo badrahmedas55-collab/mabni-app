@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مبني — مساعدك الشخصي بالعربي</title>
+<meta name="description" content="مبني مساعد شخصي بالعربي بيكلمك مصري: بيعمل مهامك، بيولّد صور، بيبني تطبيقات صغيرة، وبيفتكرك.">
+<meta name="theme-color" content="#0b0c0e">
+<meta property="og:title" content="مبني — مساعدك الشخصي بالعربي">
+<meta property="og:description" content="مساعد شخصي بيكلمك مصري: مهام، صور، وتطبيقات صغيرة.">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0b0c0e;
+    --surface: #141619;
+    --line: #262a2f;
+    --text: #eceef1;
+    --muted: #a9b0b8;
+    --muted-2: #7f868f;
+    --accent: #7ed4bc;
+    --ink: #06201a;
+    --font: "SF Arabic", "SF Arabic Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Kufi Arabic", "Cairo", Tahoma, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    padding: calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+    background-image: radial-gradient(120% 70% at 50% -10%, rgba(126, 212, 188, 0.10) 0%, rgba(11, 12, 14, 0) 62%);
+    background-repeat: no-repeat;
+  }
+
+  main {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .mark {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--accent);
+    margin-bottom: 18px;
+  }
+
+  h1 {
+    font-size: 34px;
+    line-height: 1.25;
+    font-weight: 700;
+    margin: 0 0 10px;
+    letter-spacing: -0.2px;
+  }
+
+  .lead {
+    font-size: 17px;
+    color: var(--muted);
+    margin: 0 0 26px;
+    max-width: 22em;
+  }
+
+  .cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 58px;
+    border-radius: 18px;
+    background: var(--accent);
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform 0.12s ease, filter 0.16s ease;
+  }
+
+  .cta:active { transform: scale(0.985); }
+  .cta:hover { filter: brightness(1.06); }
+
+  .cta svg { flex: 0 0 auto; }
+
+  .feats {
+    list-style: none;
+    margin: 30px 0 0;
+    padding: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: right;
+  }
+
+  .feats li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 15.5px;
+    color: var(--text);
+  }
+
+  .feats .ic {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: rgba(126, 212, 188, 0.10);
+    border: 1px solid rgba(126, 212, 188, 0.20);
+    color: var(--accent);
+  }
+
+  .feats .tx { padding-top: 3px; }
+
+  .note {
+    margin: 24px 0 0;
+    font-size: 13px;
+    color: var(--muted-2);
+  }
+
+  @media (min-width: 720px) {
+    h1 { font-size: 40px; }
+    .lead { font-size: 18px; }
+    .feats { gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="12" cy="12" r="8.8" opacity="0.32"></circle>
+      <circle cx="12" cy="12" r="5.4" opacity="0.62"></circle>
+      <circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"></circle>
+    </svg>
+  </div>
+
+  <h1>مبني</h1>
+  <p class="lead">مساعد شخصي بالعربي، بيكلمك مصري ويقف معاك في حاجاتك اليومية.</p>
+
+  <a class="cta" href="./index.html">
+    ابدأ مع مبني
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5m-6 6 6-6 6 6"></path>
+    </svg>
+  </a>
+
+  <ul class="feats">
+    <li>
+      <span class="ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 6.5h15v9.5h-8.2L7 19.5V16H4.5z"></path>
+        </svg>
+      </span>
+      <span class="tx">بتكلمه عادي زي أي حد، ويرد عليك بالمصري.</span>
+    </li>
+    <li>
+      <span class="ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.5 10 17.5 19 7"></path>
+        </svg>
+      </span>
+      <span class="tx">بيعمل مهامك ويفضل فاكرك في كل محادثة.</span>
+    </li>
+    <li>
+      <span class="ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.6"></rect>
+          <path d="M4 15.4l4.2-4 3.6 3.2 3-2.6 4.6 4.2"></path>
+          <circle cx="8.6" cy="9" r="1.3"></circle>
+        </svg>
+      </span>
+      <span class="tx">بيولّد صور من وصفك بالعربي.</span>
+    </li>
+    <li>
+      <span class="ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.5 8.5 4.5 12l4 3.5"></path>
+          <path d="M15.5 8.5 19.5 12l-4 3.5"></path>
+        </svg>
+      </span>
+      <span class="tx">بيبني تطبيقات صغيرة على طول وتقدر تستخدمها.</span>
+    </li>
+  </ul>
+
+  <p class="note">شغّال من المتصفح على الموبايل والكمبيوتر.</p>
+</main>
+</body>
+</html>
