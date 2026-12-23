@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223224815">
+<meta name="mabni-build" content="20261223224944">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13034,6 +13034,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   /* السيرفر مش بيرجّع طلبات الشات في /status، فبنمسكها من نص الرد نفسه */
   var chatJobs = 0;
   var chatJobsAt = 0;
+  var lastSt = {};
 
   function opts() {
     var st = {};
@@ -13178,6 +13179,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       if (r.ok) st = await r.json();
     } catch (e) { st = null; }
     if (!st) return;
+    lastSt = st;
     render(st);
 
     var hasWork = Number(st.running || 0) + Number(st.queued || 0) + Number(st.builds || 0) > 0;
@@ -13206,6 +13208,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   function start() {
     if (timer) return;
+    render(lastSt);   /* نظهر فورًا من غير ما نستنى /status */
     tick();
     timer = setInterval(tick, POLL_MS);
   }
@@ -13222,6 +13225,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!n) return;
     chatJobs = n;
     chatJobsAt = Date.now();
+    render(lastSt);
     start();
   }
 
