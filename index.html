@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223221536">
+<meta name="mabni-build" content="20261223222217">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -12812,6 +12812,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   var POLL_MS = 3000;
   var MAX_MS = 3 * 60 * 1000;
   var polling = {};      /* convId -> timer */
+  var pendingTitle = '';  /* اسم اللي بيتبني — بيستخدمه شريط الحالة */
   var booted = false;
 
   function W() { return window.MABNI && window.MABNI.Worker; }
@@ -12880,6 +12881,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
   function stopPoll(convId) {
     if (polling[convId]) { clearInterval(polling[convId]); delete polling[convId]; }
+    if (!Object.keys(polling).length) pendingTitle = '';
   }
 
   function startPoll(convId) {
@@ -12935,7 +12937,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   async function checkAndWatch() {
     if (!lastModelAck()) return;
     var id = await activeConvId();
-    if (id) startPoll(id);
+    if (!id) return;
+    try {
+      var c = await S().getConversation(id);
+      pendingTitle = (c && c.title) ? String(c.title).slice(0, 60) : '';
+    } catch (e) { pendingTitle = ''; }
+    startPoll(id);
   }
 
   function wire() {
@@ -12994,8 +13001,270 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   window.MABNI = window.MABNI || {};
   window.MABNI.buildSync = sync;
   window.MABNI.buildWatchCheck = checkAndWatch;
+  window.MABNI.buildState = function () {
+    return { active: Object.keys(polling).length > 0, title: pendingTitle };
+  };
 })();
 </script>
+<script>
+/* ===== شريط الحالة: كام مهمة شغالة وكام في الطابور =====
+   بيقرا GET /status من الوركر. بيشتغل بس لما يبقى فيه شغل (مفيش polling وهو فاضي)
+   عشان الحصة. الكومبوزر بيفضل شغال عادي والإرسال مش بيتقفل. */
+(function () {
+  var POLL_MS = 2000;
+  var timer = null;
+  var lastHadWork = false;
+  var lastSync = 0;
+
+  function opts() {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem('mabni.settings.v1') || '{}') || {}; } catch (e) { st = {}; }
+    var c = (window.MABNI && window.MABNI.CONFIG) || {};
+    return {
+      url: String(st.workerUrl || c.WORKER_URL || '').replace(/\/+$/, ''),
+      key: String(st.workerKey || '')
+    };
+  }
+
+  function bar() {
+    var el = document.getElementById('workBar');
+    if (el) return el;
+    var composer = document.querySelector('.composer');
+    if (!composer || !composer.parentNode) return null;
+    el = document.createElement('div');
+    el.id = 'workBar';
+    el.className = 'work-bar hidden';
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="work-head">' +
+      '<span class="work-dot" aria-hidden="true"></span>' +
+      '<span class="work-title" id="workTitle"></span>' +
+      '<span class="work-counts" id="workCounts"></span>' +
+      '</div>' +
+      '<div class="work-items" id="workItems"></div>';
+    composer.parentNode.insertBefore(el, composer);
+    return el;
+  }
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  function stepsOf(it) {
+    try {
+      var s = it && it.steps;
+      if (Array.isArray(s)) return s;
+      if (typeof s === 'string' && s) {
+        var j = JSON.parse(s);
+        return Array.isArray(j) ? j : [];
+      }
+    } catch (e) { /* */ }
+    return [];
+  }
+
+  function itemRow(it) {
+    var status = String(it.status || '');
+    var label = status === 'queued' ? 'في الطابور' : (status === 'done' ? 'خلص' : 'شغال');
+    var steps = stepsOf(it);
+    var total = Number(it.steps_count || steps.length || 0);
+    var idx = Number(it.step_index || 0);
+    var pct = 0;
+    if (typeof it.progress === 'number') pct = Math.max(0, Math.min(100, it.progress));
+    else if (total > 0) pct = Math.max(4, Math.min(100, Math.round((idx / total) * 100)));
+    else if (status === 'running') pct = 35;
+    if (status === 'queued') pct = 0;
+    var sub = '';
+    if (total > 0 && status !== 'queued') sub = 'خطوة ' + Math.min(idx + 1, total) + ' من ' + total;
+    if (it.position && status === 'queued') sub = 'رقمه ' + it.position + ' في الطابور';
+    return '<div class="work-item">' +
+      '<div class="work-item-top">' +
+        '<span class="work-item-title">' + esc(it.title || 'مهمة') + '</span>' +
+        '<span class="work-item-status ' + esc(status) + '">' + label + '</span>' +
+      '</div>' +
+      '<div class="work-track"><span class="work-fill ' + esc(status) + '" style="width:' + pct + '%"></span></div>' +
+      (sub ? '<div class="work-item-sub">' + esc(sub) + '</div>' : '') +
+      '</div>';
+  }
+
+  function render(st) {
+    var el = bar();
+    if (!el) return;
+    var running = Number((st && st.running) || 0);
+    var queued = Number((st && st.queued) || 0);
+    var items = (st && Array.isArray(st.items)) ? st.items : [];
+    var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
+    var buildActive = Boolean(bs && bs.active);
+
+    if (!running && !queued && !buildActive) {
+      el.classList.add('hidden');
+      return;
+    }
+
+    var titleEl = document.getElementById('workTitle');
+    var countsEl = document.getElementById('workCounts');
+    var itemsEl = document.getElementById('workItems');
+
+    var bits = [];
+    if (running) bits.push(running + ' شغال');
+    if (queued) bits.push(queued + ' في الطابور');
+    if (!bits.length && buildActive) bits.push('بيبني');
+    titleEl.textContent = buildActive && !running && !queued ? 'بيبني تطبيق…' : 'شغل جاي في السكة';
+    countsEl.textContent = bits.join(' · ');
+
+    var html = '';
+    if (buildActive) {
+      html += '<div class="work-item build">' +
+        '<div class="work-item-top">' +
+          '<span class="work-item-title">' + esc((bs && bs.title) || 'بناء تطبيق') + '</span>' +
+          '<span class="work-item-status running">شغال</span>' +
+        '</div>' +
+        '<div class="work-track"><span class="work-fill running indeterminate"></span></div>' +
+        '<div class="work-item-sub">الرد النهائي واللينك هيظهروا في الشات لوحدهم</div>' +
+        '</div>';
+    }
+    items.slice(0, 4).forEach(function (it) { html += itemRow(it || {}); });
+    if (items.length > 4) {
+      html += '<div class="work-more">و' + (items.length - 4) + ' كمان</div>';
+    }
+    itemsEl.innerHTML = html;
+    el.classList.remove('hidden');
+  }
+
+  async function tick() {
+    var o = opts();
+    if (!o.url) return stop();
+    var st = null;
+    try {
+      var r = await fetch(o.url + '/status', {
+        headers: o.key ? { authorization: 'Bearer ' + o.key } : {},
+        cache: 'no-store'
+      });
+      if (r.ok) st = await r.json();
+    } catch (e) { st = null; }
+    if (!st) return;
+    render(st);
+
+    var hasWork = Number(st.running || 0) + Number(st.queued || 0) > 0;
+    var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
+    var buildActive = Boolean(bs && bs.active);
+
+    if (!hasWork && !buildActive && lastHadWork) {
+      /* خلص الشغل: بنجيب النتيجة في الشات من غير reload */
+      if (window.MABNI && window.MABNI.buildSync && Date.now() - lastSync > 4000) {
+        lastSync = Date.now();
+        try {
+          if (window.MABNI.buildWatchCheck) window.MABNI.buildWatchCheck();
+        } catch (e) { /* */ }
+      }
+      lastHadWork = false;
+      stop();
+      return;
+    }
+    lastHadWork = hasWork || buildActive;
+    if (!hasWork && !buildActive) stop();
+  }
+
+  function start() {
+    if (timer) return;
+    tick();
+    timer = setInterval(tick, POLL_MS);
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function boot() {
+    bar();
+    start();          /* فحص واحد عند الفتح، وبيقفل لوحده لو مفيش شغل */
+    /* بعد أي رد: نتأكد لو فيه شغل بدأ */
+    var box = document.getElementById('messages');
+    if (box) {
+      var t = null;
+      new MutationObserver(function () {
+        if (t) clearTimeout(t);
+        t = setTimeout(function () { start(); }, 1500);
+      }).observe(box, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.MABNI = window.MABNI || {};
+  window.MABNI.workBarStart = start;
+  window.MABNI.workBarStop = stop;
+})();
+</script>
+
+<style>
+.work-bar {
+  max-width: 620px;
+  margin: 0 auto 6px;
+  padding: 9px 12px 8px;
+  border: 1px solid var(--line, #23262a);
+  border-radius: 14px;
+  background: #0d0f11;
+  font-size: 13px;
+  color: var(--text, #e6e9ec);
+}
+.work-bar.hidden { display: none; }
+.work-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.5;
+}
+.work-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent, #7ed4bc);
+  box-shadow: 0 0 0 3px rgba(126, 212, 188, 0.12);
+  animation: workPulse 1.6s ease-in-out infinite;
+}
+.work-title { font-weight: 600; }
+.work-counts { margin-inline-start: auto; color: var(--muted, #9aa3ab); font-size: 12px; }
+.work-items { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.work-item-top { display: flex; align-items: baseline; gap: 8px; }
+.work-item-title {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 78%;
+}
+.work-item-status { margin-inline-start: auto; font-size: 11.5px; color: var(--muted-2, #7d868e); }
+.work-item-status.running { color: var(--accent, #7ed4bc); }
+.work-track {
+  margin-top: 4px;
+  height: 3px;
+  border-radius: 999px;
+  background: #1b1e22;
+  overflow: hidden;
+}
+.work-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #4b5560;
+  transition: width 400ms ease;
+}
+.work-fill.running { background: var(--accent, #7ed4bc); }
+.work-fill.indeterminate {
+  width: 40% !important;
+  animation: workSlide 1.4s ease-in-out infinite;
+}
+.work-item-sub { margin-top: 4px; font-size: 11.5px; color: var(--muted-2, #7d868e); }
+.work-more { font-size: 11.5px; color: var(--muted-2, #7d868e); }
+@keyframes workPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes workSlide {
+  0% { transform: translateX(-60%); }
+  100% { transform: translateX(260%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-dot, .work-fill.indeterminate { animation: none !important; }
+}
+</style>
 <script>
 /* ===== features.js: صورة، صوت، خزنة، معرض الصور =====
    كل النداءات على الوركر (session.js بيحط التوكن لوحده على أي طلب ليه). */
