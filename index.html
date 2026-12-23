@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223035201">
+<meta name="mabni-build" content="20261223094955">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -8751,7 +8751,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   function errorElement(err) {
     const workerCodes = ['no-worker', 'bad-key', 'bad-response', 'server-error', 'http', 'worker-old', 'too-big'];
     const fromWorker = err && workerCodes.indexOf(err.code) !== -1 && useWorker();
-    const info = fromWorker ? W.describeError(err) : G.describeError(err);
+    // لو السيرفر بعت نص عربي مفهوم، بنعرضه زي ما هو بدل رسالة عامة
+    const serverText = err && typeof err.detail === 'string' && /[؀-ۿ]/.test(err.detail) && err.detail.trim().length > 8;
+    const info = serverText ? { text: err.detail.trim(), link: '', linkText: '' }
+      : (fromWorker ? W.describeError(err) : G.describeError(err));
     const wrap = document.createElement('div');
     wrap.className = 'msg msg-model';
 
