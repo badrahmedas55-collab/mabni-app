@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223225240">
+<meta name="mabni-build" content="20261223225447">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13036,6 +13036,8 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   var chatJobs = 0;
   var chatJobsAt = 0;
   var hotUntil = 0;
+  var ERR_KEEP = 20 * 60 * 1000;   /* الفشل يفضل ظاهر ٢٠ دقيقة */
+  var dismissedAt = 0;
 
   function opts() {
     var st = {};
@@ -13058,6 +13060,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       '<span class="work-dot" aria-hidden="true"></span>' +
       '<span class="work-title" id="workTitle"></span>' +
       '<span class="work-counts" id="workCounts"></span>' +
+      '<button type="button" class="work-close" id="workClose" aria-label="إخفاء">×</button>' +
       '</div>' +
       '<div class="work-items" id="workItems"></div>';
     var chat = document.getElementById('chatScroll');
@@ -13123,7 +13126,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var raw = (lastSt && Array.isArray(lastSt.jobs)) ? lastSt.jobs : [];
     return raw.filter(function (j) {
       if (!j) return false;
-      if (String(j.status) === 'done' && jobAge(j) > DONE_KEEP) return false;
+      var st = String(j.status);
+      if (st === 'done' && jobAge(j) > DONE_KEEP) return false;
+      if (st === 'error' && jobAge(j) > ERR_KEEP) return false;
+      if (st === 'error' && dismissedAt && Number(j.created_at || 0) <= dismissedAt) return false;
       return true;
     });
   }
@@ -13259,6 +13265,12 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       }).observe(box, { childList: true, subtree: true, characterData: true });
     }
     document.addEventListener('click', function (ev) {
+      var c = ev.target && ev.target.closest ? ev.target.closest('#workClose') : null;
+      if (c) {
+        dismissedAt = Date.now();
+        render(lastSt);
+        return;
+      }
       var b = ev.target && ev.target.closest ? ev.target.closest('[data-retry]') : null;
       if (!b) return;
       var inp = document.getElementById('composerInput');
@@ -13351,6 +13363,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 }
 .work-item-sub { margin-top: 4px; font-size: 11.5px; color: var(--muted-2, #7d868e); }
 .work-more { font-size: 11.5px; color: var(--muted-2, #7d868e); }
+.work-close {
+  margin-inline-start: 6px;
+  width: 22px; height: 22px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 15px; line-height: 1;
+  color: var(--muted-2, #7d868e);
+  background: transparent; border: 0; border-radius: 50%;
+  cursor: pointer;
+}
+.work-close:hover { background: #1b1e22; color: var(--text, #e6e9ec); }
 @keyframes workPulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
