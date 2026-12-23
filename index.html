@@ -135,12 +135,14 @@
         headers: { 'x-device-id': d.id, 'x-device-key': d.key }
       });
     }).then(function (r) {
+      if (r.status === 401) notifyRevoked();
       if (!r.ok) throw new Error('session-' + r.status);
       return r.json();
     }).then(function (j) {
       cached.token = String((j && j.token) || '');
       cached.exp = Date.now() + REFRESH_MS;
       pending = null;
+      if (cached.token) clearRevoked();
       return cached.token;
     }).catch(function (e) { pending = null; throw e; });
     return pending;
@@ -149,6 +151,47 @@
   function forget() {
     cached.token = '';
     cached.exp = 0;
+  }
+
+  var revoked = false;
+
+  // الجهاز اتشال من الحساب: مفيش توكن جديد، فبنقول للمستخدم بصراحة ونوديه شاشة الأجهزة.
+  function notifyRevoked() {
+    if (revoked) return;
+    revoked = true;
+    try {
+      var el = document.getElementById('sessionBanner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'sessionBanner';
+        el.className = 'session-banner';
+        el.setAttribute('role', 'alert');
+        var tx = document.createElement('span');
+        tx.className = 'sb-tx';
+        tx.textContent = 'الجهاز ده اتشال من حسابك. سجّل الدخول تاني.';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sb-btn';
+        btn.textContent = 'شاشة الأجهزة';
+        btn.addEventListener('click', function () {
+          var st = document.getElementById('settingsBtn');
+          if (st) st.click();
+          var dr = document.getElementById('devicesRow');
+          if (dr) dr.click();
+          clearRevoked();
+        });
+        el.appendChild(tx);
+        el.appendChild(btn);
+        (document.body || document.documentElement).appendChild(el);
+      }
+      el.classList.remove('hidden');
+    } catch (e) { /* فاضي */ }
+  }
+
+  function clearRevoked() {
+    revoked = false;
+    var el = document.getElementById('sessionBanner');
+    if (el) el.classList.add('hidden');
   }
 
   window.MABNI = window.MABNI || {};
@@ -186,16 +229,23 @@
       return withToken(tok);
     }).then(function (res) {
       if (res.status !== 401) return res;
+      // 401: بنجيب توكن جديد ونعيد الطلب مرة واحدة بس — مفيش حلقة إعادة محاولة
       return getToken(true).then(function (tok) {
         return tok ? withToken(tok) : legacy();
-      }).catch(legacy);
+      }).then(function (res2) {
+        if (res2 && res2.status === 401) notifyRevoked();
+        return res2;
+      }).catch(function () {
+        notifyRevoked();
+        return legacy();
+      });
     }).catch(legacy);
   };
 })();
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261222114747">
+<meta name="mabni-build" content="20261223035201">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3969,6 +4019,40 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
 .vh-form .btn { flex: 0 0 auto; min-height: 38px; }
 
 .vh-allow { margin-top: 8px; }
+
+/* بانر: الجهاز اتشال من الحساب */
+.session-banner {
+  position: fixed;
+  inset-inline: 12px;
+  top: calc(10px + env(safe-area-inset-top));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 200, 138, 0.35);
+  background: #1b1710;
+  color: #f0e4c8;
+  font-size: 13.5px;
+  line-height: 1.7;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.session-banner.hidden { display: none; }
+.session-banner .sb-tx { flex: 1; }
+.session-banner .sb-btn {
+  flex: 0 0 auto;
+  border: 1px solid rgba(226, 200, 138, 0.45);
+  background: transparent;
+  color: #f5ecd8;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.session-banner .sb-btn:hover { background: rgba(226, 200, 138, 0.12); }
 </style>
 </head>
 <body>
