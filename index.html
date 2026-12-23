@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223213946">
+<meta name="mabni-build" content="20261223214212">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -4053,6 +4053,300 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   cursor: pointer;
 }
 .session-banner .sb-btn:hover { background: rgba(226, 200, 138, 0.12); }
+
+/* ---------- ١٦) طبقة التصميم: إيقاع، مسافات، وتفاصيل ----------
+   الشكل الأساسي ثابت: خلفية سودة، فقاعة المستخدم #3a2a28، فقاعة مبني #2b2b2b،
+   نصف قطر ٢٤، نص ١٦، وأزرار الهيدر دايرة ٤٠. الطبقة دي بتظبط الإيقاع والتفاصيل بس. */
+
+:root {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  --fs-xs: 12px;
+  --fs-sm: 13.5px;
+  --fs-md: 15.5px;
+  --fs-lg: 18px;
+  --fs-xl: 23px;
+
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 18px;
+  --r-lg: 24px;
+
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 0.14s;
+  --dur-mid: 0.22s;
+
+  --shadow-1: 0 6px 18px rgba(0, 0, 0, 0.32);
+  --shadow-2: 0 18px 44px rgba(0, 0, 0, 0.48);
+}
+
+/* ---------- الهيدر ---------- */
+
+.appbar {
+  min-height: 60px;
+  padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+  gap: 6px;
+}
+
+.appbar-title { padding-inline: 8px; gap: 1px; }
+
+.appbar-title strong {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.appbar-title small {
+  font-size: 11.5px;
+  color: var(--muted-2);
+  letter-spacing: 0.01em;
+}
+
+.icon-btn {
+  border-radius: 50%;
+  color: #cdd3da;
+  transition: background var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+
+.icon-btn:hover { background: #17191c; }
+.icon-btn:focus-visible,
+.mode:focus-visible,
+.btn:focus-visible,
+.cta:focus-visible,
+.empty-examples button:focus-visible,
+.quick-tile:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+
+/* ---------- المحادثة ---------- */
+
+.messages {
+  gap: 14px;
+  padding-top: 18px;
+  padding-bottom: 14px;
+}
+
+.msg { animation: msg-in var(--dur-mid) var(--ease-soft) both; }
+
+.msg-user .bubble {
+  max-width: 86%;
+  padding: 11px 16px;
+  border-radius: var(--r-lg);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.msg-model .md {
+  font-size: 16px;
+  line-height: 1.85;
+  letter-spacing: 0.002em;
+}
+
+.msg-model .md p { margin: 0 0 12px; }
+.msg-model .md p:last-child { margin-bottom: 0; }
+.msg-model .md ul,
+.msg-model .md ol { margin: 10px 0 12px; padding-inline-start: 20px; }
+.msg-model .md li { margin: 5px 0; }
+.msg-model .md h2,
+.msg-model .md h3,
+.msg-model .md h4 { margin: 18px 0 8px; line-height: 1.45; }
+
+.speak-btn {
+  margin-top: 8px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: #101214;
+  transition: color var(--dur-fast) var(--ease-soft), border-color var(--dur-fast) var(--ease-soft);
+}
+.speak-btn:hover { color: var(--text); border-color: #34393f; }
+
+/* ---------- الحالة الفاضية ---------- */
+
+.empty {
+  max-width: 430px;
+  padding: 0 10px;
+}
+
+.empty-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  margin-bottom: 18px;
+  background: radial-gradient(120% 120% at 30% 20%, #1a1d21 0%, #0e1012 100%);
+  border: 1px solid #2a2f35;
+  box-shadow: 0 0 0 6px rgba(126, 212, 188, 0.04), var(--shadow-1);
+}
+
+.empty h1 {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+
+.empty p {
+  font-size: var(--fs-md);
+  color: var(--muted);
+  margin: 0 0 22px;
+  line-height: 1.7;
+}
+
+.empty-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.empty-examples button {
+  min-height: 50px;
+  padding: 12px 16px;
+  border-radius: var(--r-sm);
+  background: #131619;
+  border: 1px solid #262b31;
+  font-size: 15px;
+  color: #dfe3e8;
+  transition: background var(--dur-fast) var(--ease-soft), border-color var(--dur-fast) var(--ease-soft), transform var(--dur-fast) var(--ease-soft);
+}
+.empty-examples button:hover { background: #171b1f; border-color: #31373e; }
+.empty-examples button:active { transform: scale(0.99); }
+
+/* صف أدوات سريعة تحت الاقتراحات */
+.quick-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  width: 100%;
+}
+
+.quick-tile {
+  flex: 1;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: var(--r-sm);
+  background: #101315;
+  border: 1px solid #232830;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft), transform var(--dur-fast) var(--ease-soft);
+}
+.quick-tile svg { color: var(--accent); opacity: 0.9; }
+.quick-tile:hover { border-color: var(--accent-line); color: var(--text); }
+.quick-tile:active { transform: scale(0.985); }
+
+/* ---------- صندوق الكتابة ---------- */
+
+.composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+
+.modes {
+  gap: 6px;
+  padding: 0 12px 8px;
+  scrollbar-width: none;
+}
+.modes::-webkit-scrollbar { display: none; }
+
+.mode {
+  font-size: var(--fs-sm);
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid #22272d;
+  background: #0f1113;
+  color: #b9c0c8;
+  transition: background var(--dur-fast) var(--ease-soft), border-color var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+.mode:hover { border-color: #2f353c; color: var(--text); }
+.mode.is-active {
+  background: rgba(126, 212, 188, 0.12);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.composer-inner {
+  margin: 0 12px;
+  padding: 7px 8px 7px 12px;
+  border-radius: var(--r-lg);
+  background: #101315;
+  border: 1px solid #242a30;
+  gap: 6px;
+  transition: border-color var(--dur-fast) var(--ease-soft), box-shadow var(--dur-fast) var(--ease-soft);
+}
+.composer-inner:focus-within {
+  border-color: #333b43;
+  box-shadow: 0 0 0 3px rgba(126, 212, 188, 0.06);
+}
+
+#composerInput {
+  font-size: 16px;
+  line-height: 1.7;
+  padding: 8px 4px;
+}
+
+.attach-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #9aa1a9;
+  transition: background var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+.attach-btn:hover { background: #191d21; color: var(--text); }
+
+.send-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  transition: transform var(--dur-fast) var(--ease-soft), filter var(--dur-fast) var(--ease-soft);
+}
+.send-btn:active { transform: scale(0.94); }
+
+/* ---------- الشيتات ---------- */
+
+.sheet {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: var(--shadow-2);
+  animation: sheet-in var(--dur-mid) var(--ease-soft) both;
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(14px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+
+.sheet-backdrop { animation: fade-in var(--dur-mid) var(--ease-soft) both; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- الحركة الهادية ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .msg, .sheet, .sheet-backdrop, .quick-tile, .mode, .btn, .send-btn { animation: none !important; transition: none !important; }
+}
+
+/* ---------- شاشات أوسع ---------- */
+
+@media (min-width: 720px) {
+  .messages { gap: 16px; }
+  .empty h1 { font-size: 26px; }
+  .empty-examples button { min-height: 52px; }
+}
 </style>
 </head>
 <body>
@@ -12547,6 +12841,51 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   window.MabniMoney = { load: loadMoney, add: addExpensePhoto };
   window.MabniPool = { load: loadPool };
   window.MabniHomework = { run: runHomework };
+})();
+</script>
+<script>
+/* ===== design.js: صف الأدوات السريعة في الشاشة الفاضية =====
+   بيفتح الأوضاع الموجودة أصلًا في التطبيق (صورة / تطبيق / موقع).
+   مفيش أي منطق جديد — بينده setMode اللي التطبيق بيستخدمها. */
+(function () {
+  'use strict';
+
+  function icon(paths) {
+    return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+  }
+
+  var TILES = [
+    { mode: 'image', label: 'صورة', svg: '<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.6"></rect><path d="M4 15.4l4.2-4 3.6 3.2 3-2.6 4.6 4.2"></path><circle cx="8.6" cy="9" r="1.3"></circle>' },
+    { mode: 'app', label: 'تطبيق', svg: '<path d="M8.5 8.5 4.5 12l4 3.5"></path><path d="M15.5 8.5 19.5 12l-4 3.5"></path>' },
+    { mode: 'site', label: 'موقع', svg: '<circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4S14.4 18.1 12 20.4c-2.4-2.3-3.6-5.1-3.6-8.4S9.6 5.9 12 3.6z"></path>' }
+  ];
+
+  function build() {
+    var empty = document.getElementById('emptyState');
+    if (!empty || empty.querySelector('.quick-row')) return;
+    var examples = document.getElementById('emptyExamples');
+    var row = document.createElement('div');
+    row.className = 'quick-row';
+    TILES.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quick-tile';
+      b.setAttribute('aria-label', t.label);
+      b.innerHTML = icon(t.svg) + '<span>' + t.label + '</span>';
+      b.addEventListener('click', function () {
+        var App = window.MABNI && window.MABNI.App;
+        if (App && App.setMode) App.setMode(t.mode);
+        var input = document.getElementById('composerInput');
+        if (input) input.focus();
+      });
+      row.appendChild(b);
+    });
+    if (examples && examples.parentNode) examples.parentNode.insertBefore(row, examples.nextSibling);
+    else empty.appendChild(row);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else setTimeout(build, 0);
 })();
 </script>
 <script>
