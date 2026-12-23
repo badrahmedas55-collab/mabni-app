@@ -245,8 +245,8 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223222630">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mabni-build" content="20261223223523">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
 <meta name="theme-color" content="#0b0b0d">
@@ -4327,7 +4327,18 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   to { transform: none; opacity: 1; }
 }
 
-.sheet-backdrop { animation: fade-in var(--dur-mid) var(--ease-soft) both; }
+.sheet-backdrop { animation: fade-in var(--dur-mid) var(--ease-soft) both; height: 100dvh; }
+.sheet { max-height: calc(100dvh - 22px); }
+
+/* كارت «اليوم» ثابت فوق الشات */
+.today {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: rgba(9, 10, 11, 0.94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
 
 @keyframes fade-in {
   from { opacity: 0; }
@@ -4394,7 +4405,7 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
     <span class="today-title">اليوم</span>
     <span class="today-time" id="todayTime"></span>
   </div>
-  <div class="today-row" id="todayRow1">
+  <div class="today-row hidden" id="todayRow1">
     <span class="today-item" id="todayUsdWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="6.6" width="17.6" height="10.8" rx="2.2"></rect><circle cx="12" cy="12" r="2.6"></circle></svg>الدولار <b id="todayUsd"></b><span class="unit">ج.م</span></span>
     <span class="today-item" id="todayGoldWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 15.6h15.2l-2-5.8H6.4z"></path></svg>الذهب <b id="todayGold"></b><span class="unit">ج.م/جرام</span></span>
   </div>
@@ -8034,8 +8045,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' });
   }
 
-  function scrollToBottom(smooth) {
+  function scrollToBottom(smooth, force) {
     const box = $('chatScroll');
+    if (!box) return;
+    const gap = box.scrollHeight - box.scrollTop - box.clientHeight;
+    if (!force && gap > 160) return;   /* المستخدم بيقرأ فوق — مش بننزّله */
     box.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
   }
 
@@ -10301,6 +10315,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       dropTurn(turn);
       syncStreamingUi();
       scrollToBottom(true);
+      if (window.MABNI && window.MABNI.workBarPending) window.MABNI.workBarPending(false);
       return;
     }
 
@@ -10314,6 +10329,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     dropTurn(turn);
     syncStreamingUi();
     scrollToBottom(true);
+    if (window.MABNI && window.MABNI.workBarPending) window.MABNI.workBarPending(false);
   }
 
   /* =========================================================
@@ -10596,7 +10612,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     state.pending = [];
     renderAttachBar();
     setMode('normal');
-    scrollToBottom(true);
+    scrollToBottom(true, true);
+
+    if (window.MABNI && window.MABNI.workBarPending) window.MABNI.workBarPending('بجهّز…');
 
     await persistCurrent();
 
@@ -11469,9 +11487,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!d) return;
     var any = false;
 
-    if (d.usd != null) { elUsd.textContent = num(d.usd); show(wUsd, true); any = true; } else { show(wUsd, false); }
-    if (d.gold != null) { elGold.textContent = num(d.gold); show(wGold, true); any = true; } else { show(wGold, false); }
-    show(row1, d.usd != null || d.gold != null);
+    /* الدولار والذهب اتشالوا من الكارت — بنسيب الطقس واللي اتعمل */
 
     if (d.temp != null) {
       if (d.city) elCity.textContent = d.city;
@@ -13094,9 +13110,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var queued = Number((st && st.queued) || 0);
     var items = (st && Array.isArray(st.items)) ? st.items : [];
     var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
-    var buildActive = Boolean(bs && bs.active);
+    var srvBuilds = Number((st && st.builds) || 0);
+    var buildItems = items.filter(function (it) { return it && it.kind === 'build'; });
+    var jobs = items.filter(function (it) { return !it || it.kind !== 'build'; });
+    var buildActive = Boolean(bs && bs.active) || srvBuilds > 0 || buildItems.length > 0;
+    var pendingLabel = String((window.MABNI && window.MABNI.__pending) || '');
+    if (pendingLabel && window.MABNI.__pendingAt && Date.now() - window.MABNI.__pendingAt > 150000) {
+      pendingLabel = ''; window.MABNI.__pending = '';
+    }
 
-    if (!running && !queued && !buildActive) {
+    if (!running && !queued && !buildActive && !pendingLabel) {
       el.classList.add('hidden');
       return;
     }
@@ -13108,24 +13131,30 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var bits = [];
     if (running) bits.push(running + ' شغال');
     if (queued) bits.push(queued + ' في الطابور');
+    if (srvBuilds) bits.push(srvBuilds + ' بناء');
     if (!bits.length && buildActive) bits.push('بيبني');
-    titleEl.textContent = buildActive && !running && !queued ? 'بيبني تطبيق…' : 'شغل جاي في السكة';
+    if (!bits.length && pendingLabel) bits.push('لحد ما السيرفر يرد');
+    titleEl.textContent = pendingLabel ? pendingLabel :
+      (buildActive && !running && !queued ? 'بيبني تطبيق…' : 'شغل جاي في السكة');
     countsEl.textContent = bits.join(' · ');
 
     var html = '';
     if (buildActive) {
+      var bTitle = (buildItems[0] && buildItems[0].title) || (bs && bs.title) || 'بناء تطبيق';
+      var bStatus = buildItems[0] ? String(buildItems[0].status || '') : 'running';
+      var bLabel = bStatus === 'queued' ? 'في الطابور' : 'شغال';
       html += '<div class="work-item build">' +
         '<div class="work-item-top">' +
-          '<span class="work-item-title">' + esc((bs && bs.title) || 'بناء تطبيق') + '</span>' +
-          '<span class="work-item-status running">شغال</span>' +
+          '<span class="work-item-title">' + esc(bTitle) + '</span>' +
+          '<span class="work-item-status running">' + bLabel + '</span>' +
         '</div>' +
         '<div class="work-track"><span class="work-fill running indeterminate"></span></div>' +
         '<div class="work-item-sub">الرد النهائي واللينك هيظهروا في الشات لوحدهم</div>' +
         '</div>';
     }
-    items.slice(0, 4).forEach(function (it) { html += itemRow(it || {}); });
-    if (items.length > 4) {
-      html += '<div class="work-more">و' + (items.length - 4) + ' كمان</div>';
+    jobs.slice(0, 4).forEach(function (it) { html += itemRow(it || {}); });
+    if (jobs.length > 4) {
+      html += '<div class="work-more">و' + (jobs.length - 4) + ' كمان</div>';
     }
     itemsEl.innerHTML = html;
     el.classList.remove('hidden');
@@ -13145,7 +13174,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!st) return;
     render(st);
 
-    var hasWork = Number(st.running || 0) + Number(st.queued || 0) > 0;
+    var hasWork = Number(st.running || 0) + Number(st.queued || 0) + Number(st.builds || 0) > 0;
     var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
     var buildActive = Boolean(bs && bs.active);
 
@@ -13195,6 +13224,24 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   window.MABNI = window.MABNI || {};
   window.MABNI.workBarStart = start;
   window.MABNI.workBarStop = stop;
+  /* «بجهّز…» من غير ما نستنى السيرفر */
+  window.MABNI.workBarPending = function (label) {
+    window.MABNI.__pending = label === false || label == null ? '' : String(label || 'بجهّز…');
+    window.MABNI.__pendingAt = window.MABNI.__pending ? Date.now() : 0;
+    start();
+    if (!window.MABNI.__pending) tick();
+  };
+  /* الكيبورد: نثبّت على آخر رسالة بس لو المستخدم عند الآخر */
+  (function () {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    vv.addEventListener('resize', function () {
+      var box = document.getElementById('chatScroll');
+      if (!box) return;
+      var gap = box.scrollHeight - box.scrollTop - box.clientHeight;
+      if (gap < 200) box.scrollTop = box.scrollHeight;
+    });
+  })();
 })();
 </script>
 
