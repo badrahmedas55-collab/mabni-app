@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223221253">
+<meta name="mabni-build" content="20261223221536">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -6154,15 +6154,19 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       /* ٤٠٣ مش معناه مفتاح غلط دايمًا: ممكن تكون المحادثة بتاعة حساب تاني */
       let bmsg = '';
       try { bmsg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
-      let bdet = '';
+      let bdet = '', bcode = '';
       try {
         const bj = JSON.parse(bmsg);
-        if (bj && bj.error) bdet = String(bj.error.detail || '');
+        if (bj && bj.error) {
+          bdet = String(bj.error.detail || '');
+          bcode = String(bj.error.code || '');
+        }
       } catch (e) { /* */ }
-      if (bdet === 'conversation-forbidden' || bdet === 'conversation-not-found') {
+      if (bcode === 'conversation-forbidden' || bdet === 'conversation-forbidden' ||
+          bcode === 'conversation-not-found' || bdet === 'conversation-not-found') {
         const ferr = makeErr('conversation-forbidden', 'المحادثة دي مش مربوطة بالحساب الحالي.');
         ferr.status = res.status;
-        ferr.detail = bdet;
+        ferr.detail = bcode || bdet;
         throw ferr;
       }
       throw makeErr('bad-key');
@@ -6246,15 +6250,19 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       /* ٤٠٣ مش معناه مفتاح غلط دايمًا: ممكن تكون المحادثة بتاعة حساب تاني */
       let bmsg = '';
       try { bmsg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
-      let bdet = '';
+      let bdet = '', bcode = '';
       try {
         const bj = JSON.parse(bmsg);
-        if (bj && bj.error) bdet = String(bj.error.detail || '');
+        if (bj && bj.error) {
+          bdet = String(bj.error.detail || '');
+          bcode = String(bj.error.code || '');
+        }
       } catch (e) { /* */ }
-      if (bdet === 'conversation-forbidden' || bdet === 'conversation-not-found') {
+      if (bcode === 'conversation-forbidden' || bdet === 'conversation-forbidden' ||
+          bcode === 'conversation-not-found' || bdet === 'conversation-not-found') {
         const ferr = makeErr('conversation-forbidden', 'المحادثة دي مش مربوطة بالحساب الحالي.');
         ferr.status = res.status;
-        ferr.detail = bdet;
+        ferr.detail = bcode || bdet;
         throw ferr;
       }
       throw makeErr('bad-key');
