@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223220105">
+<meta name="mabni-build" content="20261223220720">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -6154,15 +6154,19 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!res.ok) {
       let msg = '';
       try { msg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
-      let code = 'http', text = 'HTTP ' + res.status + ' ' + msg;
+      let code = 'http', text = 'HTTP ' + res.status + ' ' + msg, detail = '';
       try {
         const j = JSON.parse(msg);
         if (j && j.error && j.error.message) {
           text = String(j.error.message);
           code = String(j.error.code || code);
+          detail = String(j.error.detail || '');
         }
       } catch (e) { /* مش JSON — بنسيب النص زي ما هو */ }
-      throw makeErr(code, text);
+      const werr = makeErr(code, text);
+      werr.status = res.status;
+      werr.detail = detail;
+      throw werr;
     }
     if (opts.raw) return res;
 
@@ -6226,15 +6230,19 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!res.ok) {
       let msg = '';
       try { msg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
-      let code = 'http', text = 'HTTP ' + res.status + ' ' + msg;
+      let code = 'http', text = 'HTTP ' + res.status + ' ' + msg, detail = '';
       try {
         const j = JSON.parse(msg);
         if (j && j.error && j.error.message) {
           text = String(j.error.message);
           code = String(j.error.code || code);
+          detail = String(j.error.detail || '');
         }
       } catch (e) { /* مش JSON — بنسيب النص زي ما هو */ }
-      throw makeErr(code, text);
+      const werr = makeErr(code, text);
+      werr.status = res.status;
+      werr.detail = detail;
+      throw werr;
     }
 
     // لو السيرفر رد JSON عادي (من غير تدفّق) بناخده زي ما هو
@@ -9062,7 +9070,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     const box = document.createElement('div');
     box.className = 'msg-error';
-    let html = escapeHtml(info.text);
+    let shownText = String(info.text || '');
+    const errDetail = String((err && err.detail) || '');
+    const errStatus = Number((err && err.status) || 0);
+    if (errDetail === 'conversation-forbidden') {
+      shownText = 'المحادثة دي مش مربوطة بالحساب الحالي، فتحت محادثة جديدة.';
+    } else if (shownText.indexOf('بلّغ بدر') !== -1) {
+      shownText = 'حصلت مشكلة، جرّب تاني.';
+    } else if (errStatus >= 400 && errStatus < 500 && (err.code === 'http' || err.code === 'server')) {
+      shownText = 'مشكلة في الطلب، جرّب تاني.';
+    }
+    let html = escapeHtml(shownText);
     if (info.link) {
       html += ' <a href="' + info.link + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(info.linkText) + '</a>';
     }
@@ -9381,6 +9399,34 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       state.conversations = [];
     }
     renderDrawer();
+  }
+
+  /* الحساب على الجهاز اتغير؟ المحادثات القديمة بتاعة حساب تاني ومش هتقبل إرسال */
+  const OWNER_KEY = 'mabni.owner.v1';
+  function tokenUserId() {
+    return Promise.resolve(window.MABNI && window.MABNI.getSession ? window.MABNI.getSession() : '')
+      .then(function (t) {
+        try {
+          const part = String(t || '').split('.')[1] || '';
+          const pad = part.replace(/-/g, '+').replace(/_/g, '/');
+          const j = JSON.parse(atob(pad + '==='.slice((pad.length + 3) % 4)));
+          return String(j.sub || j.uid || j.user_id || j.id || '');
+        } catch (e) { return ''; }
+      })
+      .catch(function () { return ''; });
+  }
+  async function guardAccountChange() {
+    const uid = await tokenUserId();
+    if (!uid) return;
+    let prev = '';
+    try { prev = localStorage.getItem(OWNER_KEY) || ''; } catch (e) { prev = ''; }
+    try { localStorage.setItem(OWNER_KEY, uid); } catch (e) { /* مش حرج */ }
+    if (prev && prev !== uid) state.accountChanged = true;
+  }
+  function convForbidden(err) {
+    const d = String((err && err.detail) || '');
+    const c = String((err && err.code) || '');
+    return d === 'conversation-forbidden' || c === 'conversation-forbidden';
   }
 
   // مين اللي بيرد دلوقتي: سيرفر مبني (Workers AI) ولا جوجل مباشرة
@@ -10153,6 +10199,32 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           .trim();
       }
     } catch (err) {
+      /* المحادثة بتاعة حساب تاني: بنفتح محادثة جديدة ونبعت الرسالة تاني من غير ما المستخدم يشوف خطأ */
+      if (convForbidden(err) && !(msg && msg.__freshConv)) {
+        dropTurn(turn);
+        syncStreamingUi();
+        const again = {
+          role: 'user',
+          text: msg ? msg.text : '',
+          mode: msg ? msg.mode : 'normal',
+          ts: Date.now(),
+          files: msg ? msg.files : '',
+          attachments: msg ? msg.attachments : [],
+          __freshConv: true
+        };
+        newConversation();
+        state.current.messages.push(again);
+        $('emptyState').classList.add('hidden');
+        $('messages').appendChild(messageElement(again));
+        await persistCurrent();
+        const hint = document.createElement('div');
+        hint.className = 'model-note';
+        hint.textContent = 'المحادثة القديمة دي مش مربوطة بالحساب الحالي، فبدأت محادثة جديدة وبعتّ رسالتك فيها.';
+        appendToChat(hint);
+        scrollToBottom(true);
+        await startTurn(again, atts);
+        return;
+      }
       if (err && err.code === 'truncated' && err.partial) {
         turn.acc = err.partial;
         commitTurn(turn);
@@ -11149,10 +11221,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     applySettingsToUI();
     await refreshConversations();
 
-    if (state.conversations.length) {
+    await guardAccountChange();
+    if (state.conversations.length && !state.accountChanged) {
       await openConversation(state.conversations[0].id);
     } else {
       newConversation();
+      if (state.accountChanged) {
+        const hint = document.createElement('div');
+        hint.className = 'model-note';
+        hint.textContent = 'بدأت محادثة جديدة — الحساب على الجهاز ده اتغير، والمحادثات القديمة لسه موجودة في السجل.';
+        appendToChat(hint);
+      }
     }
 
     registerServiceWorker();
