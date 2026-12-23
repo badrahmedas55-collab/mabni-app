@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223225447">
+<meta name="mabni-build" content="20261223225821">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13038,6 +13038,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   var hotUntil = 0;
   var ERR_KEEP = 20 * 60 * 1000;   /* الفشل يفضل ظاهر ٢٠ دقيقة */
   var dismissedAt = 0;
+  var sessionStart = Date.now();  /* الفشل/الخلص من قبل تحميل الصفحة ميتعرضش */
 
   function opts() {
     var st = {};
@@ -13127,6 +13128,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     return raw.filter(function (j) {
       if (!j) return false;
       var st = String(j.status);
+      if ((st === 'done' || st === 'error') && Number(j.created_at || 0) < sessionStart) return false;
       if (st === 'done' && jobAge(j) > DONE_KEEP) return false;
       if (st === 'error' && jobAge(j) > ERR_KEEP) return false;
       if (st === 'error' && dismissedAt && Number(j.created_at || 0) <= dismissedAt) return false;
