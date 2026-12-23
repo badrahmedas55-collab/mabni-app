@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223225106">
+<meta name="mabni-build" content="20261223225240">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13023,18 +13023,19 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 })();
 </script>
 <script>
-/* ===== شريط الحالة: كام مهمة شغالة وكام في الطابور =====
-   بيقرا GET /status من الوركر. بيشتغل بس لما يبقى فيه شغل (مفيش polling وهو فاضي)
-   عشان الحصة. الكومبوزر بيفضل شغال عادي والإرسال مش بيتقفل. */
+/* ===== شريط الشغل: /jobs هي الحقيقة =====
+   /status فاضي دايمًا لأن الـjobs بتخلص بسرعة، فبنقرا GET /jobs (jobs[].status).
+   الشريط فوق الشات على طول (مش جوه السكرول) وبيفضل ظاهر طول ما فيه job مش done. */
 (function () {
-  var POLL_MS = 2000;
+  var HOT_MS = 30 * 1000;      /* أول ٣٠ ثانية: كل ٢ ثانية */
+  var HOT_EVERY = 2000;
+  var COOL_EVERY = 5000;
+  var DONE_KEEP = 60 * 1000;   /* الـdone يفضل دقيقة وبعدها يختفي */
   var timer = null;
-  var lastHadWork = false;
-  var lastSync = 0;
-  /* السيرفر مش بيرجّع طلبات الشات في /status، فبنمسكها من نص الرد نفسه */
+  var lastSt = { jobs: [] };
   var chatJobs = 0;
   var chatJobsAt = 0;
-  var lastSt = {};
+  var hotUntil = 0;
 
   function opts() {
     var st = {};
@@ -13049,8 +13050,6 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   function bar() {
     var el = document.getElementById('workBar');
     if (el) return el;
-    var composer = document.querySelector('.composer');
-    if (!composer || !composer.parentNode) return null;
     el = document.createElement('div');
     el.id = 'workBar';
     el.className = 'work-bar hidden';
@@ -13061,7 +13060,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       '<span class="work-counts" id="workCounts"></span>' +
       '</div>' +
       '<div class="work-items" id="workItems"></div>';
-    composer.insertBefore(el, composer.firstChild);
+    var chat = document.getElementById('chatScroll');
+    if (chat && chat.parentNode) chat.parentNode.insertBefore(el, chat);
+    else {
+      var composer = document.querySelector('.composer');
+      if (!composer) return null;
+      composer.insertBefore(el, composer.firstChild);
+    }
     return el;
   }
 
@@ -13075,17 +13080,21 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     try {
       var s = it && it.steps;
       if (Array.isArray(s)) return s;
-      if (typeof s === 'string' && s) {
-        var j = JSON.parse(s);
-        return Array.isArray(j) ? j : [];
-      }
+      if (typeof s === 'string' && s) { var j = JSON.parse(s); return Array.isArray(j) ? j : []; }
     } catch (e) { /* */ }
     return [];
   }
 
+  function jobAge(j) {
+    var t = Number(j.finished_at || j.created_at || 0);
+    return t ? Date.now() - t : 0;
+  }
+
   function itemRow(it) {
     var status = String(it.status || '');
-    var label = status === 'queued' ? 'في الطابور' : (status === 'done' ? 'خلص' : 'شغال');
+    var label = status === 'queued' ? 'في الانتظار'
+      : status === 'done' ? 'خلص'
+      : status === 'error' ? 'فشل' : 'شغال';
     var steps = stepsOf(it);
     var total = Number(it.steps_count || steps.length || 0);
     var idx = Number(it.step_index || 0);
@@ -13094,29 +13103,42 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     else if (total > 0) pct = Math.max(4, Math.min(100, Math.round((idx / total) * 100)));
     else if (status === 'running') pct = 35;
     if (status === 'queued') pct = 0;
+    if (status === 'done') pct = 100;
     var sub = '';
-    if (total > 0 && status !== 'queued') sub = 'خطوة ' + Math.min(idx + 1, total) + ' من ' + total;
+    if (total > 0 && status === 'running') sub = 'خطوة ' + Math.min(idx + 1, total) + ' من ' + total;
     if (it.position && status === 'queued') sub = 'رقمه ' + it.position + ' في الطابور';
-    return '<div class="work-item">' +
+    if (status === 'error') sub = String(it.error || 'محتاج إعادة محاولة');
+    return '<div class="work-item' + (status === 'error' ? ' failed' : '') + '">' +
       '<div class="work-item-top">' +
         '<span class="work-item-title">' + esc(it.title || 'مهمة') + '</span>' +
         '<span class="work-item-status ' + esc(status) + '">' + label + '</span>' +
       '</div>' +
       '<div class="work-track"><span class="work-fill ' + esc(status) + '" style="width:' + pct + '%"></span></div>' +
       (sub ? '<div class="work-item-sub">' + esc(sub) + '</div>' : '') +
+      (status === 'error' ? '<button type="button" class="work-retry" data-retry="' + esc(it.title || '') + '">جرّب تاني</button>' : '') +
       '</div>';
+  }
+
+  function jobsNow() {
+    var raw = (lastSt && Array.isArray(lastSt.jobs)) ? lastSt.jobs : [];
+    return raw.filter(function (j) {
+      if (!j) return false;
+      if (String(j.status) === 'done' && jobAge(j) > DONE_KEEP) return false;
+      return true;
+    });
   }
 
   function render(st) {
     var el = bar();
     if (!el) return;
-    var running = Number((st && st.running) || 0);
-    var queued = Number((st && st.queued) || 0);
-    var items = (st && Array.isArray(st.items)) ? st.items : [];
-    var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
+    var jobs = jobsNow();
+    var running = jobs.filter(function (j) { return j.status === 'running'; }).length;
+    var queued = jobs.filter(function (j) { return j.status === 'queued'; }).length;
+    var failed = jobs.filter(function (j) { return j.status === 'error'; }).length;
+    var done = jobs.filter(function (j) { return j.status === 'done'; }).length;
     var srvBuilds = Number((st && st.builds) || 0);
-    var buildItems = items.filter(function (it) { return it && it.kind === 'build'; });
-    var jobs = items.filter(function (it) { return !it || it.kind !== 'build'; });
+    var buildItems = jobs.filter(function (j) { return j.kind === 'build'; });
+    var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
     var buildActive = Boolean(bs && bs.active) || srvBuilds > 0 || buildItems.length > 0;
     var chatActive = chatJobs > 0 && Date.now() - chatJobsAt < 8 * 60 * 1000;
     if (chatJobs > 0 && !chatActive) chatJobs = 0;
@@ -13125,7 +13147,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       pendingLabel = ''; window.MABNI.__pending = '';
     }
 
-    if (!running && !queued && !buildActive && !pendingLabel && !chatActive) {
+    if (!jobs.length && !buildActive && !pendingLabel && !chatActive) {
       el.classList.add('hidden');
       return;
     }
@@ -13136,35 +13158,43 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 
     var bits = [];
     if (running) bits.push(running + ' شغال');
-    if (queued) bits.push(queued + ' في الطابور');
+    if (queued) bits.push(queued + ' في الانتظار');
+    if (failed) bits.push(failed + ' فشل');
+    if (done) bits.push(done + ' خلص');
     if (srvBuilds) bits.push(srvBuilds + ' بناء');
-    if (!bits.length && buildActive) bits.push('بيبني');
+    if (!bits.length && chatActive) bits.push(chatJobs + ' شغال');
     if (!bits.length && pendingLabel) bits.push('لحد ما السيرفر يرد');
-    if (chatActive && !running && !queued) bits.push(chatJobs + ' شغال');
-    titleEl.textContent = pendingLabel ? pendingLabel :
-      (buildActive && !running && !queued ? 'بيبني تطبيق…' : 'شغل جاي في السكة');
+    titleEl.textContent = failed ? 'فيه حاجة فشلت' :
+      (pendingLabel ? pendingLabel : (buildActive && !running && !queued ? 'بيبني تطبيق…' : 'شغل جاي في السكة'));
     countsEl.textContent = bits.join(' · ');
+    el.classList.toggle('has-error', failed > 0);
 
     var html = '';
     if (buildActive) {
       var bTitle = (buildItems[0] && buildItems[0].title) || (bs && bs.title) || 'بناء تطبيق';
       var bStatus = buildItems[0] ? String(buildItems[0].status || '') : 'running';
-      var bLabel = bStatus === 'queued' ? 'في الطابور' : 'شغال';
       html += '<div class="work-item build">' +
         '<div class="work-item-top">' +
           '<span class="work-item-title">' + esc(bTitle) + '</span>' +
-          '<span class="work-item-status running">' + bLabel + '</span>' +
+          '<span class="work-item-status running">' + (bStatus === 'queued' ? 'في الانتظار' : 'شغال') + '</span>' +
         '</div>' +
         '<div class="work-track"><span class="work-fill running indeterminate"></span></div>' +
-        '<div class="work-item-sub">الرد النهائي واللينك هيظهروا في الشات لوحدهم</div>' +
         '</div>';
     }
-    jobs.slice(0, 4).forEach(function (it) { html += itemRow(it || {}); });
-    if (jobs.length > 4) {
-      html += '<div class="work-more">و' + (jobs.length - 4) + ' كمان</div>';
-    }
+    var order = { error: 0, running: 1, queued: 2, done: 3 };
+    jobs.slice().sort(function (a, b) {
+      var d = (order[a.status] == null ? 9 : order[a.status]) - (order[b.status] == null ? 9 : order[b.status]);
+      return d || (Number(b.created_at || 0) - Number(a.created_at || 0));
+    }).slice(0, 5).forEach(function (j) { html += itemRow(j); });
+    if (jobs.length > 5) html += '<div class="work-more">و' + (jobs.length - 5) + ' كمان</div>';
     itemsEl.innerHTML = html;
     el.classList.remove('hidden');
+  }
+
+  function isHot() { return Date.now() < hotUntil; }
+  function beat() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(tick, isHot() ? HOT_EVERY : COOL_EVERY);
   }
 
   async function tick() {
@@ -13172,67 +13202,47 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (!o.url) return stop();
     var st = null;
     try {
-      var r = await fetch(o.url + '/status', {
-        headers: o.key ? { authorization: 'Bearer ' + o.key } : {},
-        cache: 'no-store'
-      });
+      var r = await fetch(o.url + '/jobs', { cache: 'no-store' });
       if (r.ok) st = await r.json();
     } catch (e) { st = null; }
-    if (!st) return;
+    if (!st) { beat(); return; }
     lastSt = st;
     render(st);
-
-    var hasWork = Number(st.running || 0) + Number(st.queued || 0) + Number(st.builds || 0) > 0;
-    if (hasWork && chatJobs > 0) chatJobsAt = Date.now();
-    var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
-    var buildActive = Boolean(bs && bs.active);
-
-    var waiting = (Date.now() - (window.MABNI.__pendingAt || 0)) < 90000 ||
-                  (chatJobs > 0 && Date.now() - chatJobsAt < 8 * 60 * 1000);
-    if (!hasWork && !buildActive && waiting) { lastHadWork = true; return; }
-    if (!hasWork && !buildActive && lastHadWork) {
-      /* خلص الشغل: بنجيب النتيجة في الشات من غير reload */
-      if (window.MABNI && window.MABNI.buildSync && Date.now() - lastSync > 4000) {
-        lastSync = Date.now();
-        try {
-          if (window.MABNI.buildWatchCheck) window.MABNI.buildWatchCheck();
-        } catch (e) { /* */ }
-      }
-      lastHadWork = false;
-      stop();
-      return;
-    }
-    lastHadWork = hasWork || buildActive;
-    if (!hasWork && !buildActive) stop();
+    var jobs = jobsNow();
+    var alive = jobs.some(function (j) { return j.status !== 'done'; });
+    var pending = String((window.MABNI && window.MABNI.__pending) || '');
+    var chatAlive = chatJobs > 0 && Date.now() - chatJobsAt < 8 * 60 * 1000;
+    if (alive || pending || chatAlive) beat();
+    else stop();
   }
 
-  function start() {
-    if (timer) return;
-    render(lastSt);   /* نظهر فورًا من غير ما نستنى /status */
+  function start(hot) {
+    if (hot) hotUntil = Date.now() + HOT_MS;
+    render(lastSt);
+    if (timer) { beat(); return; }
     tick();
-    timer = setInterval(tick, POLL_MS);
   }
 
   function stop() {
-    if (timer) { clearInterval(timer); timer = null; }
+    if (timer) { clearTimeout(timer); timer = null; }
   }
 
   function noteReply(text) {
     var t = String(text || '');
-    var m = t.match(/استلمت\s*(\d+)\s*طلب/) || t.match(/(\d+)\s*شغالين/);
+    var m = t.match(/استلمت\s*(\d+)\s*(?:طلب|شغالين)/) || t.match(/(\d+)\s*شغالين/) ||
+            (/شغال على طلبك/.test(t) ? ['', '1'] : null);
     if (!m) return;
-    var n = parseInt(m[1], 10);
-    if (!n) return;
+    var n = parseInt(m[1], 10) || 1;
     chatJobs = n;
     chatJobsAt = Date.now();
+    hotUntil = Date.now() + HOT_MS;
     render(lastSt);
-    start();
+    start(true);
   }
 
   function boot() {
     bar();
-    start();          /* فحص واحد عند الفتح، وبيقفل لوحده لو مفيش شغل */
-    /* بعد أي رد: نتأكد لو فيه شغل بدأ */
+    start(false);
     var box = document.getElementById('messages');
     if (box) {
       var t = null;
@@ -13245,26 +13255,32 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
           }
         }
         if (t) clearTimeout(t);
-        t = setTimeout(function () { start(); }, 800);
+        t = setTimeout(function () { start(true); }, 700);
       }).observe(box, { childList: true, subtree: true, characterData: true });
     }
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-retry]') : null;
+      if (!b) return;
+      var inp = document.getElementById('composerInput');
+      if (!inp) return;
+      inp.value = b.getAttribute('data-retry') || '';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
   window.MABNI = window.MABNI || {};
-  window.MABNI.workBarStart = start;
+  window.MABNI.workBarStart = function () { start(true); };
   window.MABNI.workBarStop = stop;
-  /* «بجهّز…» من غير ما نستنى السيرفر */
   window.MABNI.workBarPending = function (label) {
     window.MABNI.__pending = label === false || label == null ? '' : String(label || 'بجهّز…');
     window.MABNI.__pendingAt = window.MABNI.__pending ? Date.now() : 0;
     render(lastSt);
-    start();
-    if (!window.MABNI.__pending) tick();
+    if (window.MABNI.__pending) start(true); else tick();
   };
-  /* الكيبورد: نثبّت على آخر رسالة بس لو المستخدم عند الآخر */
   (function () {
     var vv = window.visualViewport;
     if (!vv) return;
@@ -13306,7 +13322,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 }
 .work-title { font-weight: 600; }
 .work-counts { margin-inline-start: auto; color: var(--muted, #9aa3ab); font-size: 12px; }
-.work-items { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.work-items { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; max-height: 32vh; overflow: auto; }
 .work-item-top { display: flex; align-items: baseline; gap: 8px; }
 .work-item-title {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -13345,10 +13361,26 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 }
 @media (max-width: 430px) {
   .work-bar { padding: 8px 10px 7px; font-size: 12.5px; }
-  .work-items .work-item:nth-child(n+3) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .work-dot, .work-fill.indeterminate { animation: none !important; }
+}
+
+.work-bar.has-error { border-color: rgba(226, 114, 91, 0.55); }
+.work-item.failed .work-item-title { color: #f0a08e; }
+.work-item-status.error { color: #e2725b; font-weight: 600; }
+.work-fill.error { background: #e2725b; }
+.work-fill.done { background: #4b5560; }
+.work-retry {
+  margin-top: 6px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  color: #f0a08e;
+  background: rgba(226, 114, 91, 0.12);
+  border: 1px solid rgba(226, 114, 91, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
 }
 </style>
 <script>
