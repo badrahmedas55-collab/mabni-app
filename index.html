@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223095206">
+<meta name="mabni-build" content="20261223095452">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -8931,6 +8931,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
         if (wrap.parentNode) wrap.remove();
       } else {
         const el = errorElement(err || {});
+        // نص السيرفر العربي بيظهر زي ما هو في الفقاعة
+        if (err && typeof err.detail === 'string' && /[\u0600-\u06FF]/.test(err.detail) && err.detail.trim().length > 8) {
+          const box = el.querySelector('.msg-error');
+          if (box) box.textContent = err.detail.trim();
+        }
         if (wrap.parentNode) wrap.replaceWith(el);
         else appendToChat(el);
       }
