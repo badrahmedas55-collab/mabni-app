@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223230147">
+<meta name="mabni-build" content="20261223230328">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13172,7 +13172,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (srvBuilds) bits.push(srvBuilds + ' بناء');
     if (!bits.length && chatActive) bits.push(chatJobs + ' شغال');
     if (!bits.length && pendingLabel) bits.push('لحد ما السيرفر يرد');
-    var allDone = !running && !queued && !failed && !chatActive;
+    var allDone = !running && !queued && !failed && jobs.length > 0;
     titleEl.textContent = failed ? 'فيه حاجة فشلت' :
       (pendingLabel ? pendingLabel :
         (buildActive && !running && !queued ? 'بيبني تطبيق…' :
