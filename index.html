@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223223523">
+<meta name="mabni-build" content="20261223224815">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13031,6 +13031,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   var timer = null;
   var lastHadWork = false;
   var lastSync = 0;
+  /* السيرفر مش بيرجّع طلبات الشات في /status، فبنمسكها من نص الرد نفسه */
+  var chatJobs = 0;
+  var chatJobsAt = 0;
 
   function opts() {
     var st = {};
@@ -13114,12 +13117,14 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var buildItems = items.filter(function (it) { return it && it.kind === 'build'; });
     var jobs = items.filter(function (it) { return !it || it.kind !== 'build'; });
     var buildActive = Boolean(bs && bs.active) || srvBuilds > 0 || buildItems.length > 0;
+    var chatActive = chatJobs > 0 && Date.now() - chatJobsAt < 8 * 60 * 1000;
+    if (chatJobs > 0 && !chatActive) chatJobs = 0;
     var pendingLabel = String((window.MABNI && window.MABNI.__pending) || '');
     if (pendingLabel && window.MABNI.__pendingAt && Date.now() - window.MABNI.__pendingAt > 150000) {
       pendingLabel = ''; window.MABNI.__pending = '';
     }
 
-    if (!running && !queued && !buildActive && !pendingLabel) {
+    if (!running && !queued && !buildActive && !pendingLabel && !chatActive) {
       el.classList.add('hidden');
       return;
     }
@@ -13134,6 +13139,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (srvBuilds) bits.push(srvBuilds + ' بناء');
     if (!bits.length && buildActive) bits.push('بيبني');
     if (!bits.length && pendingLabel) bits.push('لحد ما السيرفر يرد');
+    if (chatActive && !running && !queued) bits.push(chatJobs + ' شغال');
     titleEl.textContent = pendingLabel ? pendingLabel :
       (buildActive && !running && !queued ? 'بيبني تطبيق…' : 'شغل جاي في السكة');
     countsEl.textContent = bits.join(' · ');
@@ -13175,9 +13181,13 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     render(st);
 
     var hasWork = Number(st.running || 0) + Number(st.queued || 0) + Number(st.builds || 0) > 0;
+    if (hasWork && chatJobs > 0) chatJobsAt = Date.now();
     var bs = window.MABNI && window.MABNI.buildState ? window.MABNI.buildState() : { active: false };
     var buildActive = Boolean(bs && bs.active);
 
+    var waiting = (Date.now() - (window.MABNI.__pendingAt || 0)) < 90000 ||
+                  (chatJobs > 0 && Date.now() - chatJobsAt < 8 * 60 * 1000);
+    if (!hasWork && !buildActive && waiting) { lastHadWork = true; return; }
     if (!hasWork && !buildActive && lastHadWork) {
       /* خلص الشغل: بنجيب النتيجة في الشات من غير reload */
       if (window.MABNI && window.MABNI.buildSync && Date.now() - lastSync > 4000) {
@@ -13204,6 +13214,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (timer) { clearInterval(timer); timer = null; }
   }
 
+  function noteReply(text) {
+    var t = String(text || '');
+    var m = t.match(/استلمت\s*(\d+)\s*طلب/) || t.match(/(\d+)\s*شغالين/);
+    if (!m) return;
+    var n = parseInt(m[1], 10);
+    if (!n) return;
+    chatJobs = n;
+    chatJobsAt = Date.now();
+    start();
+  }
+
   function boot() {
     bar();
     start();          /* فحص واحد عند الفتح، وبيقفل لوحده لو مفيش شغل */
@@ -13211,10 +13232,17 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     var box = document.getElementById('messages');
     if (box) {
       var t = null;
-      new MutationObserver(function () {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var added = muts[i].addedNodes || [];
+          for (var k = 0; k < added.length; k++) {
+            var n = added[k];
+            if (n && n.nodeType === 1) noteReply(n.textContent);
+          }
+        }
         if (t) clearTimeout(t);
-        t = setTimeout(function () { start(); }, 1500);
-      }).observe(box, { childList: true, subtree: true });
+        t = setTimeout(function () { start(); }, 800);
+      }).observe(box, { childList: true, subtree: true, characterData: true });
     }
   }
 
