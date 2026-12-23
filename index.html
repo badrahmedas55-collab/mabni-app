@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223222217">
+<meta name="mabni-build" content="20261223222405">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13041,7 +13041,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       '<span class="work-counts" id="workCounts"></span>' +
       '</div>' +
       '<div class="work-items" id="workItems"></div>';
-    composer.parentNode.insertBefore(el, composer);
+    composer.insertBefore(el, composer.firstChild);
     return el;
   }
 
@@ -13201,7 +13201,9 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
 <style>
 .work-bar {
   max-width: 620px;
-  margin: 0 auto 6px;
+  margin: 0 auto 8px;
+  position: relative;
+  z-index: 2;
   padding: 9px 12px 8px;
   border: 1px solid var(--line, #23262a);
   border-radius: 14px;
