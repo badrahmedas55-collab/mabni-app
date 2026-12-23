@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223230328">
+<meta name="mabni-build" content="20261223230601">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -4330,15 +4330,55 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
 .sheet-backdrop { animation: fade-in var(--dur-mid) var(--ease-soft) both; height: 100dvh; }
 .sheet { max-height: calc(100dvh - 22px); }
 
-/* كارت «اليوم» ثابت فوق الشات */
+/* كارت «اليوم» فوق الشات: سطر واحد مطوي، مش فوق الرسايل */
 .today {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  background: rgba(9, 10, 11, 0.94);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 620px;
+  margin: 8px auto 6px;
+  padding: 9px 13px;
+  background: #0b0c0d;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
 }
+.today-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.today-head .today-title { flex: 0 0 auto; }
+.today-summary {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-inline-start: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-head .today-time { flex: 0 0 auto; }
+.today-caret {
+  flex: 0 0 auto;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted-2);
+  transition: transform 0.18s var(--ease);
+}
+.today.collapsed .today-caret { transform: rotate(180deg); }
+.today.collapsed .today-row,
+.today.collapsed .today-news { display: none; }
+.today.collapsed .today-head { margin-bottom: 0; }
+.today:not(.collapsed) .today-head { margin-bottom: 9px; }
 
 @keyframes fade-in {
   from { opacity: 0; }
@@ -4399,12 +4439,13 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   <span id="statusText">جاهز</span>
 </div>
 
-<main id="chatScroll" class="chat-scroll">
-  <section id="todayCard" class="today hidden" aria-live="polite">
-  <div class="today-head">
+<section id="todayCard" class="today collapsed hidden" aria-live="polite">
+  <button type="button" class="today-head" id="todayToggle" aria-expanded="false">
     <span class="today-title">اليوم</span>
+    <span class="today-summary" id="todaySummary"></span>
     <span class="today-time" id="todayTime"></span>
-  </div>
+    <span class="today-caret" aria-hidden="true">▾</span>
+  </button>
   <div class="today-row hidden" id="todayRow1">
     <span class="today-item" id="todayUsdWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="6.6" width="17.6" height="10.8" rx="2.2"></rect><circle cx="12" cy="12" r="2.6"></circle></svg>الدولار <b id="todayUsd"></b><span class="unit">ج.م</span></span>
     <span class="today-item" id="todayGoldWrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 15.6h15.2l-2-5.8H6.4z"></path></svg>الذهب <b id="todayGold"></b><span class="unit">ج.م/جرام</span></span>
@@ -4416,6 +4457,7 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   <div class="today-news hidden" id="todayNews"></div>
 </section>
 
+<main id="chatScroll" class="chat-scroll">
   <div id="orbSlot" class="orb-slot"><div id="workOrb" class="work-orb hidden" data-state="thinking" aria-hidden="true"><span class="orb"><span class="orb-ring"></span></span><span class="orb-label">بيفكر…</span></div></div>
   <div id="messages" class="messages"></div>
 
@@ -13285,6 +13327,32 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       inp.focus();
     });
   }
+
+
+/* كارت اليوم: مطوي في سطر، بيتفتح بالدوس */
+(function () {
+  var card = document.getElementById('todayCard');
+  var head = document.getElementById('todayToggle');
+  if (!card || !head) return;
+  head.addEventListener('click', function () {
+    var collapsed = card.classList.toggle('collapsed');
+    head.setAttribute('aria-expanded', String(!collapsed));
+  });
+  var sum = document.getElementById('todaySummary');
+  var city = document.getElementById('todayCity');
+  var temp = document.getElementById('todayTemp');
+  function sync() {
+    if (!sum) return;
+    var parts = [];
+    if (city && city.textContent.trim()) parts.push(city.textContent.trim());
+    if (temp && temp.textContent.trim()) parts.push(temp.textContent.trim());
+    sum.textContent = parts.join(' · ');
+  }
+  sync();
+  try {
+    new MutationObserver(sync).observe(card, { subtree: true, childList: true, characterData: true });
+  } catch (e) { setInterval(sync, 4000); }
+})();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
