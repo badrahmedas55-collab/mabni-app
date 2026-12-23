@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223095452">
+<meta name="mabni-build" content="20261223095654">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -8903,7 +8903,10 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       if (!imgRes.ok || !imgData || imgData.ok !== true || !imgData.url) {
         const code = (imgData && imgData.error && imgData.error.code) || ('http-' + imgRes.status);
         const msg = (imgData && imgData.error && imgData.error.message) || '';
-        throw makeErr(code, msg);
+        const imgErr = new Error(msg || code);
+        imgErr.code = code;
+        imgErr.detail = msg;
+        throw imgErr;
       }
       const image = { src: String(imgData.url), prompt: prompt, source: 'server' };
 
