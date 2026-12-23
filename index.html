@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223224944">
+<meta name="mabni-build" content="20261223225106">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -13260,6 +13260,7 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
   window.MABNI.workBarPending = function (label) {
     window.MABNI.__pending = label === false || label == null ? '' : String(label || 'بجهّز…');
     window.MABNI.__pendingAt = window.MABNI.__pending ? Date.now() : 0;
+    render(lastSt);
     start();
     if (!window.MABNI.__pending) tick();
   };
