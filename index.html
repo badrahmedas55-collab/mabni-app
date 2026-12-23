@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223094955">
+<meta name="mabni-build" content="20261223095206">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -5867,8 +5867,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (res.status === 401 || res.status === 403) throw makeErr('bad-key');
     if (!res.ok) {
       let msg = '';
-      try { msg = (await res.text()).slice(0, 160); } catch (e) { /* */ }
-      throw makeErr('http', 'HTTP ' + res.status + ' ' + msg);
+      try { msg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
+      let code = 'http', text = 'HTTP ' + res.status + ' ' + msg;
+      try {
+        const j = JSON.parse(msg);
+        if (j && j.error && j.error.message) {
+          text = String(j.error.message);
+          code = String(j.error.code || code);
+        }
+      } catch (e) { /* مش JSON — بنسيب النص زي ما هو */ }
+      throw makeErr(code, text);
     }
     if (opts.raw) return res;
 
@@ -5931,8 +5939,16 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
     if (res.status === 401 || res.status === 403) throw makeErr('bad-key');
     if (!res.ok) {
       let msg = '';
-      try { msg = (await res.text()).slice(0, 160); } catch (e) { /* */ }
-      throw makeErr('http', 'HTTP ' + res.status + ' ' + msg);
+      try { msg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
+      let code = 'http', text = 'HTTP ' + res.status + ' ' + msg;
+      try {
+        const j = JSON.parse(msg);
+        if (j && j.error && j.error.message) {
+          text = String(j.error.message);
+          code = String(j.error.code || code);
+        }
+      } catch (e) { /* مش JSON — بنسيب النص زي ما هو */ }
+      throw makeErr(code, text);
     }
 
     // لو السيرفر رد JSON عادي (من غير تدفّق) بناخده زي ما هو
