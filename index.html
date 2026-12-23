@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223220937">
+<meta name="mabni-build" content="20261223221253">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -6150,7 +6150,23 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       throw makeErr('network', e && e.message);
     }
 
-    if (res.status === 401 || res.status === 403) throw makeErr('bad-key');
+    if (res.status === 401 || res.status === 403) {
+      /* ٤٠٣ مش معناه مفتاح غلط دايمًا: ممكن تكون المحادثة بتاعة حساب تاني */
+      let bmsg = '';
+      try { bmsg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
+      let bdet = '';
+      try {
+        const bj = JSON.parse(bmsg);
+        if (bj && bj.error) bdet = String(bj.error.detail || '');
+      } catch (e) { /* */ }
+      if (bdet === 'conversation-forbidden' || bdet === 'conversation-not-found') {
+        const ferr = makeErr('conversation-forbidden', 'المحادثة دي مش مربوطة بالحساب الحالي.');
+        ferr.status = res.status;
+        ferr.detail = bdet;
+        throw ferr;
+      }
+      throw makeErr('bad-key');
+    }
     if (!res.ok) {
       let msg = '';
       try { msg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
@@ -6226,7 +6242,23 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       throw makeErr('network', e && e.message);
     }
 
-    if (res.status === 401 || res.status === 403) throw makeErr('bad-key');
+    if (res.status === 401 || res.status === 403) {
+      /* ٤٠٣ مش معناه مفتاح غلط دايمًا: ممكن تكون المحادثة بتاعة حساب تاني */
+      let bmsg = '';
+      try { bmsg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
+      let bdet = '';
+      try {
+        const bj = JSON.parse(bmsg);
+        if (bj && bj.error) bdet = String(bj.error.detail || '');
+      } catch (e) { /* */ }
+      if (bdet === 'conversation-forbidden' || bdet === 'conversation-not-found') {
+        const ferr = makeErr('conversation-forbidden', 'المحادثة دي مش مربوطة بالحساب الحالي.');
+        ferr.status = res.status;
+        ferr.detail = bdet;
+        throw ferr;
+      }
+      throw makeErr('bad-key');
+    }
     if (!res.ok) {
       let msg = '';
       try { msg = (await res.text()).slice(0, 400); } catch (e) { /* */ }
