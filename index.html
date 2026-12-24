@@ -245,7 +245,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="mabni-build" content="20261223231020">
+<meta name="mabni-build" content="20261224023634">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مبني — مساعدك الشخصي</title>
 <meta name="description" content="مساعد شخصي بالعربي بيكتب ويشرح ويخطط ويكتب كود، وبيبني تطبيقات ومواقع وملفات، وينشرهم على لينك. شغال بمفتاح Gemini بتاعك.">
@@ -3878,6 +3878,9 @@ button.set-item:hover, label.set-item:hover { background: rgba(255, 255, 255, 0.
   display: block;
   width: 100%;
   height: auto;
+  max-height: 45vh;
+  max-height: 45dvh;
+  object-fit: contain;
   background: #0c0e10;
 }
 
@@ -13520,11 +13523,11 @@ window.MABNI.SYSTEM_PROMPT = `انت «مبني»، مساعد بدر الشخص
       '<textarea id="imgPrompt" class="feat-input" rows="3" placeholder="مثال: قطة صغيرة بتشرب لبن في مطبخ دافي"></textarea>' +
       '<div class="feat-row"><button id="imgGo" class="btn primary" type="button">ولّد الصورة</button></div>' +
       '<p id="imgStatus" class="feat-note hidden" role="status"></p>' +
-      '<div id="imgPreview" class="feat-preview hidden"></div>' +
       '<div id="imgActions" class="feat-row hidden">' +
         '<button id="imgSend" class="btn primary" type="button">ابعت في الشات</button>' +
         '<button id="imgRetry" class="btn ghost" type="button">وصف تاني</button>' +
       '</div>' +
+      '<div id="imgPreview" class="feat-preview hidden"></div>' +
     '</div>';
   document.body.appendChild(imgSheet);
 
